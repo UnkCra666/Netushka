@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Новогоднее небо</title>
+  <meta name="claude:search"
+    content="Интерактивная новогодняя открытка: ночное небо со снегом и звездой, закрытое морозным инеем, который стирают пальцем. Касание создаёт новое небо, новую тёплую фразу, мягкий звон и цветок из сердец. Реагирует на наклон телефона. Похоже на стираемую открытку, generative art, живые обои.">
+  <script src="https://cdn.jsdelivr.net/npm/css-doodle@0.74.0/css-doodle.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marck+Script&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sb: env(safe-area-inset-bottom, 0px);
+      --st: env(safe-area-inset-top, 0px)
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      background: radial-gradient(60% 40% at 50% 38%, #2a4a8a 0%, #14203f 50%, #0a0c16 100%)
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: 0;
+      background: #0c0c11
+    }
+
+    #layer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      will-change: transform;
+      background: radial-gradient(88% 31% at 50% 50%, #3b70c8 0%, #3362b6 32%, #284b8e 54%, #1d3058 74%, #171b28 93%, #15151b 100%), #15151b
+    }
+
+    .pic {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1.2s ease
+    }
+
+    .pic.on {
+      opacity: 1
+    }
+
+    css-doodle {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: transparent
+    }
+
+    #scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(5, 7, 18, .72) 0%, rgba(5, 7, 18, .38) 22%, rgba(5, 7, 18, 0) 42%)
+    }
+
+    #hearts {
+      z-index: 1;
+      pointer-events: none
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="stage">
+    <div id="layer"></div>
+  </div>
+  <div id="scrim"></div>
+  <canvas id="hearts"></canvas>
+
+  <style>
+    #msg {
+      position: fixed;
+      z-index: 2;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--sb) + 8vh);
+      padding: 0 26px;
+      text-align: center;
+      color: #fff;
+      pointer-events: none
+    }
+
+    #msg .in {
+      max-width: 560px;
+      margin: 0 auto;
+      transition: opacity .45s ease, transform .45s ease, filter .45s ease
+    }
+
+    #msg .in.out {
+      opacity: 0;
+      transform: translateY(12px);
+      filter: blur(6px)
+    }
+
+    #big {
+      margin: 0;
+      text-wrap: balance;
+      font: 400 clamp(27px, 6.6vw, 46px)/1.16 'Marck Script', Georgia, cursive;
+      text-shadow: 0 2px 20px rgba(6, 8, 28, .95), 0 0 3px rgba(6, 8, 28, .9)
+    }
+
+    #sub {
+      margin: 12px auto 0;
+      font: 500 clamp(13px, 3.5vw, 16px)/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      letter-spacing: .02em;
+      opacity: .82;
+      text-shadow: 0 1px 12px rgba(6, 8, 28, .95)
+    }
+  </style>
+  <div id="msg">
+    <div class="in" id="msgin">
+      <p id="big"></p>
+      <p id="sub"></p>
+    </div>
+  </div>
+
+  <canvas id="frost" style="z-index:3;transition:opacity 1.2s ease"></canvas>
+
+  <style>
+    #hint {
+      position: fixed;
+      z-index: 4;
+      left: 0;
+      right: 0;
+      top: 37%;
+      transform: translateY(-50%);
+      text-align: center;
+      pointer-events: none;
+      color: #27427f;
+      transition: opacity .3s
+    }
+
+    #hint .n {
+      font: 400 clamp(46px, 14vw, 88px)/1 'Marck Script', Georgia, cursive;
+      text-shadow: 0 0 24px rgba(255, 255, 255, .95), 0 0 4px rgba(255, 255, 255, .8)
+    }
+
+    #hint .t {
+      margin-top: 16px;
+      font: 600 14px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      opacity: .75;
+      text-shadow: 0 0 10px rgba(255, 255, 255, .9)
+    }
+
+    #hint .f {
+      display: block;
+      margin: 22px auto 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(39, 66, 127, .55);
+      animation: ping 2.2s ease-in-out infinite
+    }
+
+    @keyframes ping {
+      0% {
+        transform: translateX(-46px) scale(.8);
+        opacity: 0
+      }
+
+      25% {
+        opacity: .9
+      }
+
+      75% {
+        opacity: .9
+      }
+
+      100% {
+        transform: translateX(46px) scale(1.1);
+        opacity: 0
+      }
+    }
+
+    #tap {
+      position: fixed;
+      z-index: 2;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--sb) + 2.6vh);
+      text-align: center;
+      color: #fff;
+      font: 500 12px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s;
+      text-shadow: 0 1px 10px rgba(6, 8, 28, .9)
+    }
+
+    #tap.on {
+      opacity: .62;
+      animation: breathe 2.8s ease-in-out infinite
+    }
+
+    @keyframes breathe {
+      50% {
+        opacity: .25
+      }
+    }
+
+    #snd {
+      position: fixed;
+      z-index: 6;
+      top: calc(var(--st) + 12px);
+      right: 12px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .28);
+      background: rgba(10, 14, 34, .38);
+      color: #fff;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0
+    }
+  </style>
+  <div id="hint">
+    <div class="n" id="hname"></div>
+    <div class="t">сотри иней пальцем</div><i class="f"></i>
+  </div>
+  <div id="tap">тапай</div>
+  <button id="snd" type="button" aria-label="Звук вкл/выкл"></button>
+
+
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ───────── текст — меняй здесь ───────── */
+      var CONFIG = {
+        name: 'Нетушка',
+        opening: { big: 'Тапай — и увидишь далёкие края.', sub: '' },
+        tale: [
+          'Где-то далеко во Вселенной…',
+          '…там, где когда-то были далёкие земли, а сейчас остался только тихий свет…',
+          '…жила одна маленькая звезда. Не самая яркая. Зато самая упрямая.',
+          'Ей говорили: свети ровно, не мигай. А она всё равно мигала. Ей так больше нравилось.',
+          'Каждую ночь она отправляла свет в разные стороны. Вдруг где-то кто-то не спит.',
+          'Свет шёл долго. Мимо планет с кольцами, мимо облаков, которые умеют светиться, мимо океанов, где всегда рассвет.',
+          'Многие края оказались пустыми. В некоторых уже кто-то жил. Но места хватало везде.',
+          'И однажды свет дошёл. Не до всех. До одного окна.',
+          'Видишь, мигает. Это она.',
+          'Спокойной ночи. И с Новым годом.'
+        ]
+      };
+
+      var $ = function (id) { return document.getElementById(id) };
+      var clamp = function (x, a, b) { return Math.min(b, Math.max(a, x)) };
+      var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var heartCv = $('hearts'), frostCv = $('frost');
+      var hctx = heartCv.getContext('2d'), fctx = frostCv.getContext('2d');
+      var W = innerWidth, H = innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2), resScale = 1;
+
+      /* ───────── иконки (рисованные, не эмодзи) ───────── */
+      var ICON_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6L6 17z"/><path d="M10.2 20a2 2 0 0 0 3.6 0"/></svg>';
+      var ICON_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6L6 17z"/><path d="M10.2 20a2 2 0 0 0 3.6 0"/><path d="M4 4l16 16"/></svg>';
+      var ICON_HEART = '<svg viewBox="0 0 24 22" width="0.82em" height="0.75em" style="vertical-align:-.04em;margin-left:.12em"><path d="M12 21C5 15.4 1.5 12 1.5 7.6A5.1 5.1 0 0 1 12 5.3a5.1 5.1 0 0 1 10.5 2.3C22.5 12 19 15.4 12 21z" fill="#ff6b8f"/></svg>';
+      $('snd').innerHTML = ICON_ON;
+
+      /* ───────── размеры ───────── */
+      var layerW = 0, layerH = 0, S = 1.05, ptx = 0, pty = 0;
+      function fitLayer() {
+        S = Math.max(1, W / layerW, H / layerH) * 1.05;
+      }
+      function resize() {
+        W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
+        if (!layerW) { // размер картинки 1:2 задаём один раз, чтобы не перерисовывать при смене адресной строки
+          layerH = H; layerW = Math.round(H / 2);
+          layer.style.width = layerW + 'px'; layer.style.height = layerH + 'px';
+          layer.style.marginLeft = (-layerW / 2) + 'px'; layer.style.marginTop = (-layerH / 2) + 'px';
+        }
+        fitLayer();
+        heartCv.width = Math.round(W * DPR); heartCv.height = Math.round(H * DPR);
+        hctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      var layer = $('layer');
+      var frostReady = false;
+      addEventListener('resize', resize);
+      resize();
+
+      /* ───────── новые миры: WebGL-сцены в том же духе (ночь, зерно, пыль, четырёхконечные звёзды) ───────── */
+      var GL_HEAD = `precision highp float;
+uniform vec2 u_res;uniform float u_seed,u_time;uniform vec4 u_a,u_b;uniform sampler2D u_tex;
+float sq(float x){return x*x;}
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.));
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+// шум с каскадом по Колмогорову: энергия ~ k^(-5/3), значит амплитуда октавы падает как 2^(-5/6) = 0.561
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vnoise(p);p=p*2.02+vec2(7.1,3.7);a*=.5612;}return s*.93;}
+vec2 rot2(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
+vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);return v*mix(vec3(1.),k,s);}
+float gDust;
+vec3 star(vec2 p,float s,float rt,float arm,float br){
+  p=rot2(p,rt)/s;
+  float sx=abs(p.x)*arm,sy=abs(p.y)/arm,sr=length(p);
+  float core=exp(-sq(sr/.012)),glow=exp(-sq(sr/.032)),halo=.014/(1.+sq(sr/.04));
+  float spx=.78*exp(-sy/.0016)*exp(-pow(sx/.11,1.5))+.2*exp(-sy/.0045)*exp(-pow(sx/.05,1.5));
+  float spy=.72*exp(-sx/.0016)*exp(-pow(sy/.085,1.5))+.18*exp(-sx/.0045)*exp(-pow(sy/.04,1.5));
+  return vec3(1.,.97,.92)*br*clamp(spx+spy+halo*1.5+core*.9+glow*.45,0.,1.3);
+}
+vec3 dustL(vec2 p,float cs,float seed,float dens,float rad){
+  vec2 g=p/cs;vec2 id=floor(g);vec2 f=g-id;
+  float h=hash(id+seed);
+  if(h>dens)return vec3(0.);
+  vec2 c=vec2(hash(id+seed+1.7),hash(id+seed+3.1))*.6+.2;
+  float d=length(f-c)*cs;
+  float s=rad*(.55+hash(id+seed+5.3));
+  float a=smoothstep(s,s*.25,d);
+  float k=hash(id+seed+9.1);
+  vec3 col=k<.38?vec3(1.,.5,.26):k<.58?vec3(.32,.82,.98):k<.76?vec3(.42,.58,1.):k<.86?vec3(.5,.92,.58):vec3(1.,.95,.88);
+  return col*a*(.7+.3*hash(id+seed+7.7));
+}
+`;
+      var GL_MAIN = `
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_res;
+  vec2 p=(uv-.5)*vec2(u_res.x/u_res.y,1.);
+  gDust=.5;
+  vec3 col=scene(p);
+  float ds=u_seed*3.1;
+  vec3 d=dustL(p,.024,ds,.30*gDust,.0021)+dustL(p+7.3,.042,ds+11.,.24*gDust,.0030)+dustL(p+3.1,.075,ds+23.,.17*gDust,.0047);
+  col+=d*1.1;
+  col*=1.-.55*dot(uv-.5,uv-.5);
+  float g=hash(gl_FragCoord.xy+17.3)-.5,g2=hash(gl_FragCoord.xy*1.7+3.1)-.5;
+  float lum=dot(col,vec3(.3,.59,.11));
+  col+=(g*.115+vec3(g2,g2,g)*.045)*(.45+.55*smoothstep(0.,.35,lum));
+  gl_FragColor=vec4(clamp(col,0.,1.),1.);
+}`;
+      var SCENES = {};
+
+      SCENES.nebula = `vec3 scene(vec2 p){
+  vec2 q=rot2(p*(2.2+1.4*u_a.x),u_a.w*6.28)+vec2(u_seed*.37,u_seed*.21);
+  vec2 w=vec2(fbm(q),fbm(q+vec2(5.2,1.3)));
+  vec2 w2=vec2(fbm(q+3.2*w+vec2(1.7,9.2)),fbm(q+3.2*w+vec2(8.3,2.8)));
+  float f=fbm(q+3.6*w2);
+  float h0=fract(.52+u_a.y*.6);
+  vec3 c1=hsv(h0,.7,1.),c2=hsv(fract(h0+.13+.12*u_b.x),.75,1.),c3=hsv(fract(h0+.5+.1*u_b.y),.5,1.);
+  vec3 col=vec3(.012,.016,.035);
+  col+=c1*.6*smoothstep(.28,.72,f)*(.35+.65*w2.x);
+  col+=c2*.85*pow(smoothstep(.4,.9,f),2.)*w.y;
+  col+=c3*.9*pow(smoothstep(.62,.95,f),3.);
+  float lane=smoothstep(.35,.75,fbm(q*1.7+w*2.+9.));
+  col*=1.-.7*lane*(.4+.6*(1.-f));
+  col+=star(p-vec2((u_b.z-.5)*.3,(u_b.w-.5)*.6),.85,u_a.z*1.2-.6,1.,.95);
+  col+=star(p-vec2((u_b.x-.5)*.35,(u_a.x-.5)*.7),.45,u_b.y-.5,1.,.7);
+  gDust=.9;
+  return col;
+}`;
+
+      SCENES.bz = `vec3 scene(vec2 p){
+  vec2 c=vec2((u_a.x-.5)*.04,.06+(u_a.y-.5)*.06);
+  float R=.19+.02*u_a.z;
+  vec2 q=(p-c)/R;
+  float r=length(q);
+  vec3 col=vec3(.012,.015,.035);
+  col+=hsv(fract(.58+.2*u_b.x),.7,.5)*.35*exp(-sq(r-1.1)/.5);
+  if(r<1.){
+    float z=sqrt(1.-r*r);
+    vec3 n=vec3(q,z);
+    float lon=atan(n.x,n.z)+u_time*.03+u_a.w*6.28;
+    float lat=asin(clamp(n.y,-1.,1.));
+    vec2 tc=vec2(lon/6.28318+.5,lat/3.14159+.5);
+    vec4 T=(texture2D(u_tex,tc)*2.+texture2D(u_tex,tc+vec2(.006,0.))+texture2D(u_tex,tc-vec2(.006,0.))+texture2D(u_tex,tc+vec2(0.,.012))+texture2D(u_tex,tc-vec2(0.,.012)))/6.;
+    float U=T.r,V=min(T.a*1.6,1.);
+    vec3 base=mix(hsv(.6+.1*u_b.y,.8,.16),hsv(.62+.08*u_b.y,.7,.38),.5+.5*n.y);
+    vec3 front=mix(hsv(fract(.05+.12*u_b.z),.8,.95),vec3(1.,.9,.78),smoothstep(.7,1.,U)*.7);
+    vec3 trail=hsv(fract(.55+.1*u_b.y),.7,.85)*smoothstep(.12,.6,V)*(1.-U);
+    vec3 surf=base+trail*.6+front*smoothstep(.08,.85,U)*.85;
+    float lit=clamp(dot(n,normalize(vec3(-.5,.45,.75))),0.,1.);
+    col=surf*(.28+1.0*lit);
+  }
+  float t=clamp((r-.96)/.5,0.,1.);
+  vec3 rim=hsv(.03+t*.62,.82,1.);
+  float ra=smoothstep(.82,1.,r)*(1.-smoothstep(1.,1.5,r));
+  col+=rim*ra*1.05*(.6+.4*(.5+.5*dot(normalize(q+vec2(1e-4)),vec2(-.7,.7))));
+  col+=vec3(1.,.95,.9)*exp(-sq((r-1.)/.03))*.4;
+  col+=star(p-vec2(.15,.37),.6,u_a.z*1.4-.7,1.,.9);
+  gDust=.7;
+  return col;
+}`;
+
+      SCENES.ringed = `vec3 scene(vec2 p){
+  vec2 c=vec2((u_a.x-.5)*.06,.04+(u_a.y-.5)*.1);
+  float R=.12+.04*u_a.z;
+  float ang=(u_a.w-.5)*.7;
+  vec2 q=p-c;
+  vec3 col=vec3(.012,.014,.03)+hsv(u_b.x,.5,.07)*smoothstep(.6,-.2,length(p));
+  col+=hsv(fract(u_b.x+.1),.6,.3)*exp(-sq((p.y-.28*(u_b.y-.5)-.1)/.12))*.2;
+  vec2 rq=rot2(q,ang);
+  float er=length(vec2(rq.x/(2.15*R),rq.y/(.42*R*(.6+.8*u_b.z))));
+  float band=smoothstep(.62,.64,er)*(1.-smoothstep(.97,1.,er))*(.55+.45*sin(er*60.+u_seed));
+  band*=1.-.85*smoothstep(.77,.78,er)*(1.-smoothstep(.78,.80,er));
+  vec3 rc=mix(hsv(fract(.08+.1*u_b.w),.35,.95),hsv(fract(.58+.1*u_b.w),.3,.9),smoothstep(.6,1.,er));
+  bool front=rq.y<0.;
+  if(!front)col=mix(col,rc*.8,band*.8);
+  float r=length(q)/R;
+  if(r<1.){
+    float z=sqrt(1.-r*r);vec3 n=vec3(q/R,z);
+    vec2 nr=rot2(n.xy,ang);
+    float bands=sin(nr.y*(9.+6.*u_b.y)+2.5*fbm(vec2(nr.x*2.,nr.y*5.)+u_seed)+u_seed);
+    vec3 b1=hsv(fract(.07+.1*u_a.x),.45,.9),b2=hsv(fract(.02+.06*u_a.y),.6,.65),b3=hsv(fract(.58+.1*u_b.x),.35,.7);
+    vec3 surf=mix(mix(b1,b2,.5+.5*bands),b3,smoothstep(.55,.95,abs(nr.y)));
+    float lit=clamp(dot(n,normalize(vec3(-.55,.5,.7))),0.,1.);
+    col=surf*(.05+1.05*pow(lit,.8));
+  }
+  if(front)col=mix(col,rc,band*.92);
+  float t=clamp((r-.96)/.5,0.,1.);
+  float ra=smoothstep(.85,1.,r)*(1.-smoothstep(1.,1.4,r));
+  col+=hsv(.03+t*.62,.8,1.)*ra*.9*(.5+.5*dot(normalize(q+vec2(1e-4)),vec2(-.7,.7)));
+  col+=vec3(1.,.95,.9)*exp(-sq((r-1.)/.025))*.3;
+  col+=star(p-vec2(.16-.3*u_b.y,.38),.5,u_a.z-.5,1.,.85);
+  gDust=.6;
+  return col;
+}`;
+
+      SCENES.ocean = `vec3 scene(vec2 p){
+  float hy=-.1+(u_a.x-.5)*.08;
+  float sx=(u_a.y-.5)*.2;
+  vec2 sc=vec2(sx,hy+.045+.05*u_a.z);
+  vec3 top=hsv(fract(.64+.06*u_b.x),.85,.14),mid=hsv(fract(.78+.1*u_b.y),.6,.5),low=hsv(fract(.07+.05*u_b.z),.65,.92);
+  float t=clamp((p.y-hy)/.6,0.,1.);
+  vec3 sky=mix(low,mid,smoothstep(0.,.3,t));sky=mix(sky,top,smoothstep(.2,.9,t));
+  float cl=fbm(vec2(p.x*1.6+u_seed,p.y*14.))*smoothstep(0.,.25,t)*(1.-smoothstep(.45,.8,t));
+  sky+=hsv(fract(.05+.08*u_b.w),.5,1.)*pow(cl,2.2)*1.6*exp(-sq(p.x-sx)/.2);
+  float d=length(p-sc);
+  sky+=vec3(1.,.8,.55)*exp(-sq(d/.11))*.7+vec3(1.,.6,.4)*exp(-d*6.)*.35+vec3(1.,.97,.9)*exp(-sq(d/.025))*1.;
+  float dy=max(hy-p.y,0.);
+  float k=dy/.6;
+  vec3 sea=mix(hsv(fract(.62+.05*u_b.x),.7,.18),hsv(.58,.75,.07),smoothstep(0.,.5,k));
+  float rip=fbm(vec2(p.x*6.,dy*70./(.2+dy*5.))+u_seed);
+  float wide=.03+dy*.5;
+  float path=exp(-sq((p.x-sx)/wide))*(.35+.9*smoothstep(.45,.8,rip));
+  sea+=vec3(1.,.72,.45)*path*.9*exp(-dy*2.5);
+  sea+=hsv(.62,.6,.5)*smoothstep(.55,.9,rip)*.08;
+  vec3 col=mix(sky,sea,smoothstep(.004,-.002,p.y-hy));
+  col+=vec3(1.,.8,.55)*exp(-sq((p.y-hy)/.006))*.5*exp(-sq((p.x-sx)/.4));
+  col+=star(p-vec2(-.1+.2*u_b.w,.34),.5,u_a.w-.5,1.,.8)*smoothstep(.2,.4,t);
+  gDust=p.y>hy?.5:.05;
+  return col;
+}`;
+
+      SCENES.blackhole = `vec3 bbody(float T){
+  vec3 c=mix(vec3(.55,.06,.01),vec3(1.,.42,.1),smoothstep(0.,.35,T));
+  c=mix(c,vec3(1.,.78,.45),smoothstep(.3,.7,T));
+  c=mix(c,vec3(1.,.95,.88),smoothstep(.65,1.,T));
+  c=mix(c,vec3(.72,.82,1.),smoothstep(1.,1.7,T));
+  return c;
+}
+vec3 skyBH(vec3 d){
+  vec2 a=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)));
+  float band=exp(-sq((a.y+.3*sin(a.x*1.3+u_seed))/.38));
+  float n=fbm(a*vec2(3.,5.)+u_seed);
+  vec3 col=vec3(.01,.012,.03)+hsv(fract(.6+.12*u_b.y),.5,.5)*band*max(n-.25,0.)*1.1;
+  for(int i=0;i<2;i++){
+    float sc=i==0?90.:210.;
+    vec2 g=a*sc;vec2 id=floor(g),f=fract(g)-.5;
+    float h=hash(id+u_seed+float(i)*9.);
+    if(h<.09){
+      vec2 off=(vec2(hash(id+1.3),hash(id+2.9))-.5)*.5;
+      float s=smoothstep(.24,0.,length(f-off))*(.4+1.8*pow(hash(id+5.7),3.));
+      col+=mix(vec3(1.,.8,.6),vec3(.7,.85,1.),hash(id+8.1))*s;
+    }
+  }
+  return col;
+}
+vec3 spin(vec3 c,float a){float ca=cos(a),sa=sin(a);vec3 k=vec3(.57735);return c*ca+cross(k,c)*sa+k*dot(k,c)*(1.-ca);}
+vec3 scene(vec2 p){
+  float el=radians(3.+8.*u_a.x);
+  float D=21.,W=23.;
+  vec3 cam=D*vec3(0.,sin(el),-cos(el));
+  vec3 fw=normalize(-cam),rt=vec3(1.,0.,0.),up=cross(fw,rt);
+  vec2 q=rot2(p-vec2(0.,.05),(u_a.y-.5)*.4);
+  vec3 pos=cam,v=normalize(fw*D+(rt*q.x+up*q.y)*W);
+  float rin=2.4+.8*u_a.z,rout=9.+3.*u_b.z;
+  vec3 acc=vec3(0.);float T=1.;bool hit=false;float rmin=99.;
+  for(int i=0;i<280;i++){
+    float r=length(pos);
+    rmin=min(rmin,r);
+    if(r<1.02){hit=true;break;}
+    if(r>45.&&dot(pos,v)>0.)break;
+    vec3 L=cross(pos,v);
+    vec3 a=-1.5*dot(L,L)*pos/(r*r*r*r*r);
+    float dt=clamp(.07*r,.035,1.5);
+    v=normalize(v+a*dt);
+    vec3 prev=pos;pos+=v*dt;
+    if(prev.y*pos.y<0.){
+      vec3 q3=mix(prev,pos,prev.y/(prev.y-pos.y));
+      float rq=length(q3.xz);
+      if(rq>rin&&rq<rout){
+        float ang=atan(q3.z,q3.x);
+        float sw=fbm(vec2(ang*1.6+log(rq)*3.2,rq*2.2+u_seed))*.7+fbm(vec2(ang*5.+log(rq)*7.,rq*5.))*.5;
+        float temp=pow(rin/rq,.75)*(1.15+.5*u_b.x);
+        float beta=sqrt(.5/rq);
+        vec3 bv=beta*normalize(vec3(q3.z,0.,-q3.x));
+        float g=sqrt(1.-beta*beta)/(1.+dot(bv,v));
+        float dens=smoothstep(rin,rin+.4,rq)*(1.-smoothstep(rout-3.,rout,rq))*(.3+1.1*sw);
+        vec3 em=bbody(temp*g)*pow(g,3.5)*dens*1.9;
+        float op=clamp(dens*.8,0.,.95);
+        acc+=T*em*op;T*=1.-op*.9;
+      }
+    }
+    if(T<.03)break;
+  }
+  vec3 col=acc;
+  if(!hit&&T>.03){
+    col+=T*skyBH(v);
+    col+=vec3(1.,.82,.6)*exp(-sq((rmin-1.6)/.1))*.35*T;
+  }
+  col=col/(1.+col*.45);
+  col=spin(col,(u_b.w-.5)*1.6);
+  col+=star(p-vec2(.16,.4),.45,u_a.w-.5,1.,.8);
+  gDust=.25;
+  return col;
+}
+`;
+
+      SCENES.aurora = `float ridge(float x,float s,float f,float a){return a*fbm(vec2(x*f+s,s*1.7));}
+vec3 scene(vec2 p){
+  vec3 col=mix(vec3(.01,.02,.04),vec3(.02,.05,.09),smoothstep(-.5,.5,p.y));
+  for(int i=0;i<3;i++){
+    float fi=float(i);
+    float x=p.x+.09*sin(p.y*(5.+2.*fi)+u_seed+fi*2.)+.1*(fbm(vec2(p.y*2.5+fi*3.,u_seed+fi))-.5);
+    float cx=(u_a.x-.5)*.2+(fi-1.)*.12;
+    float wd=.06+.05*fi*u_a.y;
+    float cur=exp(-sq((x-cx)/wd))*smoothstep(-.12,.12,p.y)*(1.-smoothstep(.25,.58,p.y));
+    float streak=.55+.45*vnoise(vec2(x*70.,fi));
+    vec3 cg=mix(hsv(fract(.38+.05*u_b.x),.8,1.),hsv(fract(.86+.08*u_b.y),.6,1.),smoothstep(0.,.5,p.y));
+    col+=cg*cur*streak*(.6-.1*fi);
+  }
+  col+=hsv(.42,.7,.4)*exp(-sq((p.y-.12)/.18))*.12;
+  col+=star(p-vec2(.12-.25*u_b.z,.4),.5,u_a.z-.5,1.,.85);
+  float h1=-.2+ridge(p.x,u_seed,3.,.16);
+  float h2=-.32+ridge(p.x,u_seed+4.,4.,.14);
+  vec3 far=vec3(.02,.05,.06)+hsv(.4,.7,.25)*exp(-sq((p.y-h1)/.05))*.6;
+  col=mix(col,far,smoothstep(.003,-.003,p.y-h1));
+  col=mix(col,vec3(.006,.012,.016),smoothstep(.003,-.003,p.y-h2));
+  gDust=p.y>h1?.7:.02;
+  return col;
+}`;
+
+      SCENES.mountains = `vec3 scene(vec2 p){
+  vec3 top=hsv(fract(.68+.06*u_a.x),.55,.30),mid=hsv(fract(.85+.07*u_a.y),.45,.8),low=hsv(fract(.07+.06*u_a.z),.5,1.);
+  float t=clamp(p.y+.5,0.,1.);
+  vec3 sky=mix(low,mid,smoothstep(.25,.55,t));sky=mix(sky,top,smoothstep(.5,1.,t));
+  vec2 mc=vec2((u_b.x-.5)*.3,.18+.2*u_b.y);
+  float d=length(p-mc);
+  sky+=vec3(1.,.9,.75)*exp(-sq(d/.05))*.6+vec3(1.,.95,.85)*smoothstep(.028,.024,d)*.9;
+  sky+=star(p-vec2(-.1+.2*u_b.z,.4),.4,u_a.w-.5,1.,.8)*smoothstep(.2,.4,t);
+  vec3 col=sky;
+  for(int i=0;i<5;i++){
+    float fi=float(i);float depth=1.-fi/4.;
+    float base=-.1-fi*.1+.03*depth;
+    float h=base+.26*fbm(vec2(p.x*(1.8+fi*.9)+u_seed*1.3+fi*7.,fi*3.1+u_seed))*(.5+.22*fi);
+    vec3 lc=mix(vec3(.02,.025,.06),mid*.9,pow(depth,1.25)*.9);
+    lc=mix(lc,lc*.55,smoothstep(h,h-.14,p.y));
+    float m=smoothstep(.004,-.004,p.y-h);
+    col=mix(col,lc,m);
+    col=mix(col,mid*.9,.22*depth*(1.-smoothstep(h-.07,h-.0,p.y))*m*0.);
+    if(i>=3){
+      vec2 cell=p*vec2(95.,170.);
+      float win=step(hash(floor(cell)+u_seed+fi),.02)*smoothstep(.42,.18,length(fract(cell)-.5));
+      float onRidge=m*smoothstep(h-.012,h-.02,p.y)*(1.-smoothstep(h-.08,h-.1,p.y));
+      col+=vec3(1.,.72,.4)*win*onRidge*1.6;
+    }
+  }
+  gDust=p.y>-.1?.45:.04;
+  return col;
+}`;
+
+
+
+      var GLK = {};
+      function glSetup() {
+        if (GLK.gl !== undefined) return GLK.gl;
+        var c = document.createElement('canvas'), g = null;
+        try { g = c.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); } catch (e) { }
+        GLK.gl = g; GLK.cv = c; if (!g) return null;
+        var vs = g.createShader(g.VERTEX_SHADER);
+        g.shaderSource(vs, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'); g.compileShader(vs); GLK.vs = vs;
+        var b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b);
+        g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+        GLK.progs = {};
+        GLK.tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, GLK.tex);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+        g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
+        g.texImage2D(g.TEXTURE_2D, 0, g.LUMINANCE_ALPHA, BZ.w, BZ.h, 0, g.LUMINANCE_ALPHA, g.UNSIGNED_BYTE, new Uint8Array(BZ.w * BZ.h * 2));
+        return g;
+      }
+      function glProg(kind) {
+        var g = GLK.gl; if (GLK.progs[kind] !== undefined) return GLK.progs[kind];
+        var fs = g.createShader(g.FRAGMENT_SHADER); g.shaderSource(fs, GL_HEAD + SCENES[kind] + GL_MAIN); g.compileShader(fs);
+        if (!g.getShaderParameter(fs, g.COMPILE_STATUS)) { console.error('scene ' + kind, g.getShaderInfoLog(fs)); GLK.progs[kind] = null; return null; }
+        var pr = g.createProgram(); g.attachShader(pr, GLK.vs); g.attachShader(pr, fs); g.linkProgram(pr);
+        var P = { pr: pr, u: {}, loc: g.getAttribLocation(pr, 'a') };
+        ['u_res', 'u_seed', 'u_time', 'u_a', 'u_b', 'u_tex'].forEach(function (n) { P.u[n] = g.getUniformLocation(pr, n); });
+        GLK.progs[kind] = P; return P;
+      }
+      function glRender(kind, seed, time, target) {
+        if (kind === 'galaxy') return galRender(seed, time, target);
+        var g = glSetup(); if (!g) return false; var P = glProg(kind); if (!P) return false;
+        if (GLK.cv.width !== target.width || GLK.cv.height !== target.height) { GLK.cv.width = target.width; GLK.cv.height = target.height; }
+        g.viewport(0, 0, target.width, target.height); g.useProgram(P.pr);
+        g.enableVertexAttribArray(P.loc); g.vertexAttribPointer(P.loc, 2, g.FLOAT, false, 0, 0);
+        var r = rng(seed * 7919 + 13);
+        g.uniform2f(P.u.u_res, target.width, target.height);
+        g.uniform1f(P.u.u_seed, (seed % 977) * .173 + 1.3); g.uniform1f(P.u.u_time, time);
+        g.uniform4f(P.u.u_a, r(), r(), r(), r()); g.uniform4f(P.u.u_b, r(), r(), r(), r());
+        g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GLK.tex); g.uniform1i(P.u.u_tex, 0);
+        g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+        target.getContext('2d').drawImage(GLK.cv, 0, 0);
+        return true;
+      }
+
+      /* ───────── Белоусов–Жаботинский: модель Баркли возбудимой среды, считается вживую ───────── */
+      var BZ = { w: 256, h: 128, u: null, v: null, nu: null, buf: null };
+      function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+      function bzInit(seed) {
+        var W = BZ.w, H = BZ.h, N = W * H, r = rng(seed * 31 + 7);
+        BZ.u = new Float32Array(N); BZ.v = new Float32Array(N); BZ.nu = new Float32Array(N); BZ.buf = new Uint8Array(N * 2);
+        var cores = 3 + Math.floor(r() * 3);
+        for (var c = 0; c < cores; c++) {
+          var cx = r() * W, cy = 14 + r() * (H - 28), sg = r() < .5 ? 1 : -1, lam = 18 + r() * 10, rad = 40 + r() * 14;
+          for (var y = 0; y < H; y++)for (var x = 0; x < W; x++) {
+            var dx = ((x - cx + W / 2) % W + W) % W - W / 2, dy = y - cy, rr = Math.sqrt(dx * dx + dy * dy);
+            if (rr > rad) continue;
+            var ph = ((Math.atan2(dy, dx) * sg / 6.28318 - rr / lam) % 1 + 1) % 1, i = y * W + x;
+            if (ph < .12) BZ.u[i] = 1; else if (ph < .5) BZ.v[i] = .6;
+          }
+        }
+        bzStep(500);
+      }
+      function bzStep(n) {
+        var W = BZ.w, H = BZ.h, u = BZ.u, v = BZ.v, nu = BZ.nu, a = .75, b = .06, dt = .01;
+        for (var s = 0; s < n; s++) {
+          for (var y = 0; y < H; y++) {
+            var row = y * W, rm = (y > 0 ? y - 1 : 1) * W, rp = (y < H - 1 ? y + 1 : H - 2) * W;
+            for (var x = 0; x < W; x++) {
+              var i = row + x, xm = row + (x > 0 ? x - 1 : W - 1), xp = row + (x < W - 1 ? x + 1 : 0), uu = u[i], vv = v[i];
+              var lap = (u[xm] + u[xp] + u[rm + x] + u[rp + x] - 4 * uu) * 4;
+              var nn = uu + dt * (50 * uu * (1 - uu) * (uu - (vv + b) / a) + lap);
+              nu[i] = nn < 0 ? 0 : nn > 1 ? 1 : nn; v[i] = vv + dt * (uu - vv);
+            }
+          }
+          var tmp = BZ.u; BZ.u = BZ.nu; BZ.nu = tmp; u = BZ.u; nu = BZ.nu;
+        }
+      }
+      function bzUpload() {
+        var g = GLK.gl; if (!g) return; var N = BZ.w * BZ.h, u = BZ.u, v = BZ.v, d = BZ.buf;
+        for (var i = 0; i < N; i++) { d[2 * i] = u[i] * 255; d[2 * i + 1] = Math.min(255, v[i] * 255); }
+        g.bindTexture(g.TEXTURE_2D, GLK.tex);
+        g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, BZ.w, BZ.h, g.LUMINANCE_ALPHA, g.UNSIGNED_BYTE, d);
+      }
+
+
+      /* ───────── галактика: ~70 000 звёзд-частиц, спиральные рукава, дифференциальное вращение, свечение ───────── */
+      var GAL = { seed: -1, n: 0, buf: null, prog: null, post: null, fbo: null, ftex: null, fw: 0, fh: 0 };
+      var GAL_VS = `attribute vec4 aA;attribute vec4 aB;
+uniform float u_t;uniform vec2 u_res;uniform vec3 u_cam;
+varying vec4 vC;
+void main(){
+  float r=aA.x;
+  float th=aA.y+u_t*.9/(r*2.2+.28);
+  vec3 P=vec3(r*cos(th),aA.z,r*sin(th));
+  float ci=cos(u_cam.x),si=sin(u_cam.x);
+  vec3 Q=vec3(P.x,P.y*ci-P.z*si,P.y*si+P.z*ci);
+  float cr=cos(u_cam.y),sr=sin(u_cam.y);
+  vec2 xy=vec2(cr*Q.x-sr*Q.y,sr*Q.x+cr*Q.y)/(1.+Q.z*.22);
+  float asp=u_res.x/u_res.y;
+  gl_Position=vec4(xy.x*u_cam.z*2./asp,xy.y*u_cam.z*2.,0.,1.);
+  gl_PointSize=max(1.5,aA.w*u_res.y/620.);
+  vC=vec4(aB.rgb*aB.w*2.4,1.);
+}`;
+      var GAL_FS = `precision mediump float;varying vec4 vC;
+void main(){float d=length(gl_PointCoord-.5)*2.;float a=exp(-d*d*4.2)*(1.-smoothstep(.85,1.,d));gl_FragColor=vec4(vC.rgb*a,1.);}`;
+      var GAL_POST = `precision highp float;
+uniform sampler2D u_tex;uniform vec2 u_res;uniform float u_seed;uniform vec4 u_a;
+float sq(float x){return x*x;}
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_res;vec2 px=1./u_res;float k=u_res.y/760.;
+  vec3 base=texture2D(u_tex,uv).rgb,bl=vec3(0.);
+  for(int i=0;i<4;i++){
+    float rad=(2.5+float(i*i)*3.2)*k,w=.34/(1.+float(i)*1.15);
+    for(int j=0;j<7;j++){
+      float a=float(j)*.8976+float(i)*.4;
+      bl+=texture2D(u_tex,uv+vec2(cos(a),sin(a))*rad*px).rgb*w*.17;
+    }
+  }
+  vec2 p=uv-.5;
+  float nb=vnoise(p*3.2+u_seed)*.6+vnoise(p*7.+u_seed*2.)*.4;
+  vec3 bg=vec3(.010,.013,.03)+vec3(.02,.025,.05)*nb*exp(-dot(p,p)*3.);
+  vec3 col=bg+base+bl*1.5;
+  col=1.-exp(-col*1.35);
+  col*=1.-.55*dot(p,p);
+  float g=hash(gl_FragCoord.xy+17.3)-.5,g2=hash(gl_FragCoord.xy*1.7+3.1)-.5;
+  float lum=dot(col,vec3(.3,.59,.11));
+  col+=(g*.1+vec3(g2,g2,g)*.04)*(.45+.55*smoothstep(0.,.35,lum));
+  gl_FragColor=vec4(clamp(col,0.,1.),1.);
+}`;
+      function galGen(seed) {
+        var r = rng(seed * 131 + 5), N = 110000, A = new Float32Array(N * 4), B = new Float32Array(N * 4);
+        var arms = 2 + Math.floor(r() * 3), spin = 2.2 + r() * 2.4, rnd = .09 + r() * .14, twist = r() * 6.28;
+        var inC = [1, .66, .4], midC = [.88, .82, .95], outC = [.38, .55, 1];
+        // грубый шум для «комковатости» рукавов
+        var nz = function (x, y) { var s = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453; return s - Math.floor(s); };
+        for (var i = 0; i < N; i++) {
+          var t = r(), rr, th, y, col, br, size, kind = 0;
+          if (t < .60) { // рукава
+            rr = Math.pow(r(), 1.55);
+            var br_ = i % arms; th = br_ / arms * 6.28318 + rr * spin + twist;
+            var sx = Math.pow(r(), 2.6) * (r() < .5 ? -1 : 1) * rnd * (.25 + rr), sz = Math.pow(r(), 2.6) * (r() < .5 ? -1 : 1) * rnd * (.25 + rr);
+            var xx = rr * Math.cos(th) + sx, zz = rr * Math.sin(th) + sz;
+            rr = Math.sqrt(xx * xx + zz * zz); th = Math.atan2(zz, xx);
+            y = (r() - .5) * .035 * (1.2 - rr) * (1 + r() * 2); kind = 1;
+          } else if (t < .80) { // диск
+            rr = Math.min(1, -Math.log(1 - r() * .96) * .3); th = r() * 6.28318; y = (r() - .5) * .04 * (1.2 - rr);
+          } else { // балдж
+            var a = r() * 6.28318, b = Math.acos(2 * r() - 1), R = Math.abs((r() + r() + r() - 1.5)) * .22 + .01;
+            var bx = R * Math.sin(b) * Math.cos(a), bz = R * Math.sin(b) * Math.sin(a); y = R * Math.cos(b) * .7;
+            rr = Math.sqrt(bx * bx + bz * bz); th = Math.atan2(bz, bx); kind = 2;
+          }
+          var m = Math.min(1, rr / .9);
+          if (kind === 2) col = [1, .78, .5];
+          else if (m < .5) col = [inC[0] + (midC[0] - inC[0]) * m * 2, inC[1] + (midC[1] - inC[1]) * m * 2, inC[2] + (midC[2] - inC[2]) * m * 2];
+          else col = [midC[0] + (outC[0] - midC[0]) * (m - .5) * 2, midC[1] + (outC[1] - midC[1]) * (m - .5) * 2, midC[2] + (outC[2] - midC[2]) * (m - .5) * 2];
+          var cl = .45 + 1.1 * nz(Math.floor(rr * 9.), Math.floor(th * 9.));
+          br = (.14 + .6 * Math.pow(r(), 2.2)) * (kind === 1 ? cl : 1);
+          size = 1.1 + 2.2 * Math.pow(r(), 6);
+          if (kind === 1 && r() < .02) { col = [1, .45, .6]; br = .7; size = 3 + r() * 3; } // розовые области звездообразования
+          if (kind === 2) { br *= .8; size = 1 + r() * 1.4; }
+          A[i * 4] = rr; A[i * 4 + 1] = th; A[i * 4 + 2] = y; A[i * 4 + 3] = size;
+          B[i * 4] = col[0]; B[i * 4 + 1] = col[1]; B[i * 4 + 2] = col[2]; B[i * 4 + 3] = br;
+        }
+        // фоновые звёзды (почти неподвижные, далеко от диска)
+        var M = 900, A2 = new Float32Array(M * 4), B2 = new Float32Array(M * 4);
+        for (var j = 0; j < M; j++) {
+          var u = Math.sqrt(r()) * 1.7, ph = r() * 6.28318, c2 = [1, .9, .8];
+          A2[j * 4] = u; A2[j * 4 + 1] = ph; A2[j * 4 + 2] = (r() - .5) * .02; A2[j * 4 + 3] = 1 + 3.5 * Math.pow(r(), 9);
+          var q = r(); if (q < .3) c2 = [.75, .85, 1]; else if (q < .45) c2 = [1, .7, .5];
+          B2[j * 4] = c2[0]; B2[j * 4 + 1] = c2[1]; B2[j * 4 + 2] = c2[2]; B2[j * 4 + 3] = .35 + .9 * Math.pow(r(), 3);
+        }
+        var g = GLK.gl;
+        if (!GAL.buf) { GAL.buf = g.createBuffer(); GAL.buf2 = g.createBuffer(); }
+        var all = new Float32Array((N + M) * 8);
+        for (var k = 0; k < N; k++) { all.set(A.subarray(k * 4, k * 4 + 4), k * 8); all.set(B.subarray(k * 4, k * 4 + 4), k * 8 + 4); }
+        for (var k2 = 0; k2 < M; k2++) { all.set(A2.subarray(k2 * 4, k2 * 4 + 4), (N + k2) * 8); all.set(B2.subarray(k2 * 4, k2 * 4 + 4), (N + k2) * 8 + 4); }
+        g.bindBuffer(g.ARRAY_BUFFER, GAL.buf); g.bufferData(g.ARRAY_BUFFER, all, g.STATIC_DRAW);
+        GAL.n = N + M; GAL.seed = seed; GAL.cam = [.9 + .55 * r(), r() * 6.28, .40 + .06 * r()]; // наклон, поворот, масштаб
+        GAL.nbg = M;
+      }
+      function galRender(seed, time, target) {
+        var g = glSetup(); if (!g) return false;
+        var w = target.width, h = target.height;
+        if (!GAL.prog) {
+          var mk = function (t, src) { var s = g.createShader(t); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) { console.error('scene galaxy', g.getShaderInfoLog(s)); return null; } return s; };
+          var vs = mk(g.VERTEX_SHADER, GAL_VS), fs = mk(g.FRAGMENT_SHADER, GAL_FS); if (!vs || !fs) return false;
+          var pr = g.createProgram(); g.attachShader(pr, vs); g.attachShader(pr, fs); g.linkProgram(pr); GAL.prog = pr;
+          GAL.u = { t: g.getUniformLocation(pr, 'u_t'), res: g.getUniformLocation(pr, 'u_res'), cam: g.getUniformLocation(pr, 'u_cam') };
+          GAL.la = g.getAttribLocation(pr, 'aA'); GAL.lb = g.getAttribLocation(pr, 'aB');
+          var pv = mk(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), pf = mk(g.FRAGMENT_SHADER, GAL_POST); if (!pv || !pf) return false;
+          var pp = g.createProgram(); g.attachShader(pp, pv); g.attachShader(pp, pf); g.linkProgram(pp); GAL.post = pp;
+          GAL.pu = { tex: g.getUniformLocation(pp, 'u_tex'), res: g.getUniformLocation(pp, 'u_res'), seed: g.getUniformLocation(pp, 'u_seed') };
+          GAL.pa = g.getAttribLocation(pp, 'a');
+          GAL.quad = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, GAL.quad);
+          g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+        }
+        if (GAL.seed !== seed) galGen(seed);
+        if (GLK.cv.width !== w || GLK.cv.height !== h) { GLK.cv.width = w; GLK.cv.height = h; }
+        if (GAL.fw !== w || GAL.fh !== h) {
+          if (GAL.ftex) { g.deleteTexture(GAL.ftex); g.deleteFramebuffer(GAL.fbo); }
+          GAL.ftex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, GAL.ftex);
+          g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+          GAL.fbo = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, GAL.fbo);
+          g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, GAL.ftex, 0);
+          GAL.fw = w; GAL.fh = h;
+        }
+        // проход 1: звёзды в текстуру, сложение света
+        g.bindFramebuffer(g.FRAMEBUFFER, GAL.fbo); g.viewport(0, 0, w, h);
+        g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT);
+        g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE);
+        g.useProgram(GAL.prog); g.bindBuffer(g.ARRAY_BUFFER, GAL.buf);
+        g.enableVertexAttribArray(GAL.la); g.vertexAttribPointer(GAL.la, 4, g.FLOAT, false, 32, 0);
+        g.enableVertexAttribArray(GAL.lb); g.vertexAttribPointer(GAL.lb, 4, g.FLOAT, false, 32, 16);
+        g.uniform2f(GAL.u.res, w, h); g.uniform3f(GAL.u.cam, GAL.cam[0], GAL.cam[1], GAL.cam[2]);
+        g.uniform1f(GAL.u.t, time);
+        g.drawArrays(g.POINTS, 0, GAL.n - GAL.nbg);
+        g.uniform1f(GAL.u.t, 0.); g.drawArrays(g.POINTS, GAL.n - GAL.nbg, GAL.nbg);
+        g.disable(g.BLEND);
+        g.disableVertexAttribArray(GAL.la); g.disableVertexAttribArray(GAL.lb);
+        // проход 2: свечение, зерно, виньетка
+        g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
+        g.useProgram(GAL.post); g.bindBuffer(g.ARRAY_BUFFER, GAL.quad);
+        g.enableVertexAttribArray(GAL.pa); g.vertexAttribPointer(GAL.pa, 2, g.FLOAT, false, 0, 0);
+        g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GAL.ftex); g.uniform1i(GAL.pu.tex, 0);
+        g.uniform2f(GAL.pu.res, w, h); g.uniform1f(GAL.pu.seed, (seed % 977) * .173 + 1.3);
+        g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+        g.disableVertexAttribArray(GAL.pa);
+        target.getContext('2d').drawImage(GLK.cv, 0, 0);
+        return true;
+      }
+
+      /* ───────── четыре оригинальные картинки (код автора, без изменений) + новые миры ───────── */
+      var DOODLES = ["    @grid: 1 / 100% 100%;\n    @content: @paint(\n      /* ---------- coordinates (width = 1, y down) ---------- */\n      gx: pos.x;\n      gy: .004 - pos.y;\n\n      /* ---------- variation ---------- */\n      r_roll: random();                 /* same seed + same first draw = same number in both doodles */\n      r_hue: (r_roll - .5) * 1.6;       /* turns the chromatic ring (rad) */\n      r_mir: match(random() < .5: 1, -1);\n      r_ex: 1 + (random() - .5) * .04;\n      r_ey: 1 + (random() - .5) * .04;\n      r_ecx: (random() - .5) * .01;\n      r_ecy: (random() - .5) * .01;\n      r_wbx: (random() - .5) * .05;\n      r_wby: (random() - .5) * .045;\n      r_wbs: 1 + (random() - .5) * .22;\n      r_wst: .86 + random() * .14;\n      r_wwx: (random() - .5) * .05;\n      r_wwy: (random() - .5) * .05;\n      r_wws: 1 + (random() - .5) * .24;\n      r_gold: (random() - .5) * .06;\n      r_fsig: 1 + (random() - .5) * .14;\n      r_fbri: .90 + random() * .20;\n      r_fcy: (random() - .5) * .04;\n      r_sha: .06 + random() * .07;\n      r_sax: .80 + random() * .45;\n      r_say: .80 + random() * .40;\n      r_sbr: .82 + random() * .34;\n      r_dtop: .72 + random() * .55;\n      r_dbot: .72 + random() * .55;\n      r_dbl: .60 + random() * .70;\n      r_dbr: .60 + random() * .70;\n      r_dband: .75 + random() * .50;\n      r_dsz: .86 + random() * .30;\n      r_warm: (random() - .5) * .10;\n      r_gamp: .84 + random() * .32;\n      r_erot: (random() - .5) * 1.0;    /* the whole egg tilts (rad) */\n      r_easp: .90 + random() * .26;     /* how round the egg is */\n      r_srot: (random() - .5) * .9;     /* the star's rays tilt (rad) */\n      r_sarm: .70 + random() * .60;     /* horizontal vs vertical ray balance */\n\n      /* ---------- elliptical polar, in the egg's own tilted frame ---------- */\n      ec: cos(r_erot);\n      es: sin(r_erot);\n      ax: gx * ec - gy * es;\n      ay: gx * es + gy * ec;\n      ex: (ax - (.004 + r_ecx)) / (.305 * r_ex * r_easp);\n      ey: (ay - (.004 + r_ecy)) / (.402 * r_ey);\n      re: length(vec2(ex, ey));\n      th: (atan(ex, -ey) + r_hue) * r_mir;\n      ct: cos(th);\n      st: sin(th);\n\n      /* ---------- interior body ---------- */\n      wb: r_wst * exp(-pow(abs(ax + .005 - r_wbx) / (.145 * r_wbs), 3.4) - pow(abs(ay + .205 - r_wby) / (.145 * r_wbs), 3.4));\n      ww: exp(-pow(abs(ax - .04 - r_wwx) / (.19 * r_wws), 2) - pow(abs(ay - .26 - r_wwy) / (.13 * r_wws), 2));\n      wpl: .75 * exp(-pow(abs(ax + .11) / .10, 2) - pow(abs(ay - .23) / .10, 2));\n      wgold: smoothstep(.26 + r_gold, .40 + r_gold, ay);\n      col: mix(vec3(.690, .776, .933), vec3(.259, .490, .831), wb);\n      col: mix(col, vec3(.55, .74, .95), .28 * exp(-pow(abs(wb - .55) / .30, 2)));\n      col: mix(col, mix(vec3(.957, .682, .671), vec3(.969, .745, .541), wgold), ww);\n      col: mix(col, vec3(.953, .871, .855), wpl * (1 - smoothstep(.80, .92, re)));\n      col: col + vec3(.030, .018, 0) * ww * smoothstep(.22, .34, ay);\n\n      /* ---------- chromatic rim fields ---------- */\n    c1: (\n      vec3(220.58, 212.14, 217.17)\n      + vec3(-15.73, 5.59, 33.71) * cos(th) + vec3(8.02, -4.63, -7.05) * sin(th)\n      + vec3(20.72, 3.62, -18.50) * cos(2th) + vec3(-8.93, 11.99, 13.03) * sin(2th)\n      + vec3(7.56, 7.78, 5.59) * cos(3th) + vec3(-5.69, -2.62, -4.68) * sin(3th)\n      + vec3(-2.24, -1.97, 1.98) * cos(4th) + vec3(5.49, 1.17, 1.52) * sin(4th)\n      + vec3(-4.26, -1.14, -0.19) * cos(5th) + vec3(-0.40, -0.40, -1.94) * sin(5th)\n      + vec3(-6.48, -6.04, -1.70) * cos(6th) + vec3(0.74, -3.21, -1.92) * sin(6th)\n    ) / 255;\n    c2: (\n      vec3(190.79, 183.92, 186.74)\n      + vec3(-27.71, -1.32, 35.82) * cos(th) + vec3(10.67, -5.67, -6.31) * sin(th)\n      + vec3(47.34, 4.18, -50.59) * cos(2th) + vec3(-23.86, 17.98, 15.02) * sin(2th)\n      + vec3(24.34, 12.84, -1.93) * cos(3th) + vec3(-11.39, -0.79, 0.27) * sin(3th)\n      + vec3(14.86, 5.94, -0.90) * cos(4th) + vec3(1.56, 4.03, -0.01) * sin(4th)\n      + vec3(4.78, 2.71, -7.29) * cos(5th) + vec3(-8.48, 6.20, 4.64) * sin(5th)\n      + vec3(-4.95, -4.26, 2.00) * cos(6th) + vec3(5.03, -2.29, -4.33) * sin(6th)\n      + vec3(2.43, -0.33, 1.85) * cos(7th) + vec3(4.47, 0.85, -1.80) * sin(7th)\n    ) / 255;\n    c3: (\n      vec3(152.59, 151.46, 170.33)\n      + vec3(-51.07, -10.34, 40.84) * cos(th) + vec3(14.32, -9.23, -6.49) * sin(th)\n      + vec3(50.43, -6.33, -61.02) * cos(2th) + vec3(-28.40, 19.71, 11.88) * sin(2th)\n      + vec3(16.94, 11.67, 2.34) * cos(3th) + vec3(-6.70, -2.51, 2.38) * sin(3th)\n      + vec3(25.76, 9.33, 1.05) * cos(4th) + vec3(-5.54, 1.39, -3.43) * sin(4th)\n      + vec3(11.10, 4.66, -7.28) * cos(5th) + vec3(-16.00, 5.45, 2.89) * sin(5th)\n      + vec3(-1.75, -3.89, 1.50) * cos(6th) + vec3(4.70, -2.79, -3.32) * sin(6th)\n      + vec3(7.47, -0.90, -0.32) * cos(7th) + vec3(-1.55, 1.55, -4.87) * sin(7th)\n    ) / 255;\n    c4: (\n      vec3(115.67, 119.57, 157.16)\n      + vec3(-64.66, -10.76, 31.71) * cos(th) + vec3(12.93, -13.05, -9.24) * sin(th)\n      + vec3(42.42, -18.25, -63.29) * cos(2th) + vec3(-25.50, 16.99, 10.44) * sin(2th)\n      + vec3(-1.73, 9.33, 3.25) * cos(3th) + vec3(6.65, -3.68, 1.32) * sin(3th)\n      + vec3(24.23, 9.98, 6.88) * cos(4th) + vec3(-6.56, 0.84, -5.87) * sin(4th)\n      + vec3(4.13, 3.18, -6.62) * cos(5th) + vec3(-10.05, 4.82, 3.28) * sin(5th)\n    ) / 255;\n\n      w1a: smoothstep(.56, .84, re);\n      w1b: smoothstep(.73, .92, re);\n      w1: mix(w1a, w1b, ct * ct);\n      w2: smoothstep(.88, .98, re);\n      w3: smoothstep(.98, 1.05, re);\n      w4: smoothstep(1.05, 1.12, re);\n      w5: smoothstep(1.11, 1.32 + .16 * st * st + .08 * (1 - ct) * .5, re);\n      col: mix(col, c1, w1);\n      col: mix(col, c2, w2);\n      col: mix(col, c3, w3);\n      col: mix(col, c4, w4);\n      bl: dot(col, vec3(.2126, .7152, .0722));\n      bs: smoothstep(.84, .93, re) * (1 - smoothstep(1.05, 1.2, re));\n      col: mix(vec3(bl), col, 1 + .16 * bs);\n\n      /* ---------- background ---------- */\n      sig: r_fsig * (.39 - .035 * smoothstep(-.04, .2, gy));\n      field: exp(-pow(abs(gy + .005 - r_fcy) / sig, 2));\n      dim: vec3(.088, .084, .106) + vec3(.133, .345, .667) * field * r_fbri;\n      dim: dim + vec3(.024, .038, .064) * smoothstep(.24, .47, abs(gx)) * smoothstep(.62, .95, uv.y);\n      col: mix(col, dim, w5);\n\n      /* ---------- limb sheen near the equator ---------- */\n      shine: r_sha * exp(-pow(abs(ay) / .16, 2)) * exp(-pow(abs(re - .84) / .065, 2));\n      col: col + vec3(1, .97, .99) * shine;\n\n      /* ---------- star ---------- */\n      sgx: gx;\n      sgy: gy + .003;\n      ssc: cos(r_srot);\n      sss: sin(r_srot);\n      sd: length(vec2(sgx, sgy));\n      sxa: abs(sgx * ssc - sgy * sss) * r_sarm;\n      sya: abs(sgx * sss + sgy * ssc) / r_sarm;\n      score: exp(-pow(abs(sd) / .011, 2));\n      sglow: exp(-pow(abs(sd) / .025, 2));\n      shalo: .012 / (1 + pow(sd / .035, 2));\n      spx: r_sbr * (.72 * exp(-sya / .0011) * exp(-pow(sxa / (.058 * r_sax), 1.6)) + .18 * exp(-sya / .003) * exp(-pow(sxa / (.028 * r_sax), 1.6)));\n      spy: r_sbr * (.68 * exp(-sxa / .0011) * exp(-pow(sya / (.047 * r_say), 1.6)) + .17 * exp(-sxa / .003) * exp(-pow(sya / (.024 * r_say), 1.6)));\n      col: mix(col, vec3(1, .985, .955), clamp((score * .86 + sglow * .42) * r_sbr, 0, 1));\n      col: col + vec3(1, .97, .92) * clamp(spx + spy + shalo * r_sbr, 0, 1);\n\n      /* ---------- dust ---------- */\n      k*4 {\n        cs: pick(k: .0095, .017, .030, .056);\n        off: pick(k: 11.3, 43.7, 79.1, 121.9);\n        ccx: floor(ax / cs);\n        ccy: floor(ay / cs);\n        cec: vec2(ccx, ccy) + off;\n        ra: random(cec, 1);\n        rb: random(cec, 2);\n        rc: random(cec, 3);\n        rd: random(cec, 4);\n        rk: random(cec, 5);\n        dpx: (ccx + .25 + .5 * ra) * cs;\n        dpy: (ccy + .25 + .5 * rb) * cs;\n\n        ddx: dpx - .004;\n        ddy: dpy - .004;\n        dre: length(vec2(ddx / (.305 * r_easp), ddy / .402));\n        topw: exp(-pow(abs(dpx + .01) / .24, 4) - pow(abs(dpy + .445) / .062, 4));\n        topw2: .32 * exp(-pow(abs(dpx + .02) / .2, 2) - pow(abs(dpy + .49) / .075, 2));\n        botw: exp(-pow(abs(dpx - .06) / .28, 4) - pow(abs(dpy - .45) / .095, 4));\n        botw2: .30 * exp(-pow(abs(dpx - .03) / .22, 2) - pow(abs(dpy - .52) / .08, 2));\n        blw: exp(-pow(abs(dpx + .23) / .085, 2) - pow(abs(dpy - .35) / .065, 2));\n        brw: exp(-pow(abs(dpx - .32) / .085, 2) - pow(abs(dpy - .33) / .085, 2));\n        tailw: exp(-pow(abs(dpx - .02) / .12, 2) - pow(abs(dpy - .58) / .055, 2));\n        bandw: exp(-pow(abs(dre - 1.27) / .30, 2)) * smoothstep(-.64, -.44, dpy) * (1 - smoothstep(.50, .68, dpy)) * (1 - clamp(topw + botw, 0, 1));\n        dense: (r_dtop * (topw + topw2) + r_dbot * (botw + .33 * botw2 / .30) + .65 * r_dbl * blw + .55 * r_dbr * brw + .30 * tailw + .42 * r_dband * bandw) * (.05 + .95 * smoothstep(.88, 1.04, dre));\n        mult: pick(k: .80, .76, .70, .62);\n        match(rd < dense * mult) {\n          sidew: smoothstep(-.04, .16, dpx);\n          pw: .03 + r_warm + topw * (.60 - .30 * sidew) + topw2 * .24 + botw * (.68 - .08 * sidew) + botw2 * .38 + brw * .52 + blw * .02 + bandw * .02 + tailw * .42;\n          pg: .05 + topw * (.07 + .07 * sidew) + topw2 * .02 + botw * .02 + botw2 * .02 + blw * .42 + bandw * .05 + brw * .02;\n          pc: .04 + topw * (.02 + .08 * sidew) + topw2 * .01 + botw * .01 + botw2 * .01 + blw * .15 + bandw * .18 + brw * .02;\n          pb: .05 - r_warm + topw * (.12 * sidew) + botw * .005 + blw * .06 + bandw * .44 + brw * .02;\n          cat: random(cec, 6);\n          hc: random(cec, 7);\n          dcol: match(\n            cat < pw: match(hc < .34: #ff5220, hc < .60: #ff6f28, hc < .80: #ff8f36, hc < .92: #ffbe54, #ff5750),\n            cat < pw + pg: match(hc < .5: #3ddc6e, #2fc486),\n            cat < pw + pg + pc: match(hc < .5: #2fd0ee, #66e2ff),\n            cat < pw + pg + pc + pb: match(hc < .5: #3f7dff, #6ea6ff),\n            #fff3e0\n          );\n          rr: r_dsz * (pick(k: .80, 1.00, 1.25, 1.55) + rc * rc * pick(k: .55, .70, .95, 1.40)) / 1080;\n          sdist: length(vec2(ax - dpx, ay - dpy));\n          dotv: clamp((rr - sdist) / .00048, 0, 1);\n          col: mix(col, dcol * (.84 + .16 * rk), dotv);\n        }\n      }\n\n      /* ---------- film grain ---------- */\n      lum: dot(col, vec3(.2126, .7152, .0722));\n      g1: noise(vec2(gx, gy) * 620 + 2.1);\n      g2: noise(vec2(gx, gy) * 620 + 17.3);\n      g3: noise(vec2(gx, gy) * 620 + 41.7);\n      g4: noise(vec2(gx, gy) * 1300 + 7.7);\n      g5: noise(vec2(gx, gy) * 330 + 29.4);\n      gw: .39 + .54 * smoothstep(.06, .36, lum) - .32 * smoothstep(.45, .75, lum);\n      col: col + (((g1 - .5) + .40 * (g4 - .5) + .28 * (g5 - .5)) * .58 + (vec3(g2, g2, g3) - .5) * .10) * gw * r_gamp;\n\n      fill: col;\n    );\n  ", "    @grid: 1 / 100% 100%;\n    @content: @paint(\n      /* ---------- coordinates: W = 1, y down ---------- */\n      gx: pos.x;\n      gy: -pos.y;\n\n      /* ---------- the limb ---------- */\n      qx: gx + .7422;\n      qy: gy - 1.2827;\n      rho: length(vec2(qx, qy));\n      rd: rho - 1.3122;                 /* > 0 outside the dark sphere, < 0 inside */\n      ad: atan(qx, -qy) * 57.29578;     /* angle along the arc, degrees */\n\n      /* ---------- variation ---------- */\n      r_roll: random();                 /* same seed + same first draw = same number in both doodles */\n      r_glb: .93 + random() * .14;      /* glow field brightness */\n      r_fsh: (random() - .5) * .04;     /* fringe radius shift */\n      r_hg: (r_roll - .5) * 1.1;        /* hue turn of the glow / cloud field (rad) */\n      r_hf: (r_roll - .5) * 1.25;       /* hue turn of the rainbow fringe (rad) — moves with r_hg */\n      r_warm: (random() - .5) * .12;    /* colour temperature tilt (warm <-> cool) */\n      r_sat: .88 + random() * .26;      /* saturation */\n      r_sax: .82 + random() * .40;      /* star arm length scale */\n      r_sbr: .84 + random() * .30;      /* star brightness */\n      r_dsky: .72 + random() * .56;     /* dust densities per region */\n      r_dsph: .72 + random() * .56;\n      r_dfr: .72 + random() * .56;\n      r_dcld: .70 + random() * .60;\n      r_dsz: .86 + random() * .28;      /* dust speck size */\n      r_wb: (random() - .5) * .10;      /* dust warm <-> cool bias */\n      r_gamp: .86 + random() * .28;     /* grain strength */\n      r_rot: (random() - .5) * .44;     /* the glow cloud tilts (rad) */\n      r_arc: (random() - .5) * 10;      /* where the rainbow runs strongest (deg) */\n      r_rad: (random() - .5) * .06;     /* the limb radius breathes */\n      r_srot: (random() - .5) * .9;     /* the stars' rays tilt (rad) */\n      r_sarm: .72 + random() * .56;     /* horizontal vs vertical ray balance */\n      rd: rho - (1.3122 + r_rad);       /* signed distance, with the breathing radius */\n      rf0: rd + r_fsh;                  /* shifted radius (fringe breathing) */\n      rdf: clamp(rf0, -.36, .18);       /* clamped radius for the fringe layer lookup */\n\n      /* --- glow field --- */\n      gc_c: cos(r_rot);\n      gc_s: sin(r_rot);\n      qx2: gx * gc_c - gy * gc_s;\n      qy2: gx * gc_s + gy * gc_c;\n      ga0: exp(-pow(abs(qx2 - (-0.5200)) / 0.0693, 2));\n      ga1: exp(-pow(abs(qx2 - (-0.4333)) / 0.0693, 2));\n      ga2: exp(-pow(abs(qx2 - (-0.3467)) / 0.0693, 2));\n      ga3: exp(-pow(abs(qx2 - (-0.2600)) / 0.0693, 2));\n      ga4: exp(-pow(abs(qx2 - (-0.1733)) / 0.0693, 2));\n      ga5: exp(-pow(abs(qx2 - (-0.0867)) / 0.0693, 2));\n      ga6: exp(-pow(abs(qx2 - (0.0000)) / 0.0693, 2));\n      ga7: exp(-pow(abs(qx2 - (0.0867)) / 0.0693, 2));\n      ga8: exp(-pow(abs(qx2 - (0.1733)) / 0.0693, 2));\n      ga9: exp(-pow(abs(qx2 - (0.2600)) / 0.0693, 2));\n      ga10: exp(-pow(abs(qx2 - (0.3467)) / 0.0693, 2));\n      ga11: exp(-pow(abs(qx2 - (0.4333)) / 0.0693, 2));\n      ga12: exp(-pow(abs(qx2 - (0.5200)) / 0.0693, 2));\n      gb0: exp(-pow(abs(qy2 - (-1.0400)) / 0.0876, 2));\n      gb1: exp(-pow(abs(qy2 - (-0.9305)) / 0.0876, 2));\n      gb2: exp(-pow(abs(qy2 - (-0.8211)) / 0.0876, 2));\n      gb3: exp(-pow(abs(qy2 - (-0.7116)) / 0.0876, 2));\n      gb4: exp(-pow(abs(qy2 - (-0.6021)) / 0.0876, 2));\n      gb5: exp(-pow(abs(qy2 - (-0.4926)) / 0.0876, 2));\n      gb6: exp(-pow(abs(qy2 - (-0.3832)) / 0.0876, 2));\n      gb7: exp(-pow(abs(qy2 - (-0.2737)) / 0.0876, 2));\n      gb8: exp(-pow(abs(qy2 - (-0.1642)) / 0.0876, 2));\n      gb9: exp(-pow(abs(qy2 - (-0.0547)) / 0.0876, 2));\n      gb10: exp(-pow(abs(qy2 - (0.0547)) / 0.0876, 2));\n      gb11: exp(-pow(abs(qy2 - (0.1642)) / 0.0876, 2));\n      gb12: exp(-pow(abs(qy2 - (0.2737)) / 0.0876, 2));\n      gb13: exp(-pow(abs(qy2 - (0.3832)) / 0.0876, 2));\n      gb14: exp(-pow(abs(qy2 - (0.4926)) / 0.0876, 2));\n      gb15: exp(-pow(abs(qy2 - (0.6021)) / 0.0876, 2));\n      gb16: exp(-pow(abs(qy2 - (0.7116)) / 0.0876, 2));\n      gb17: exp(-pow(abs(qy2 - (0.8211)) / 0.0876, 2));\n      gb18: exp(-pow(abs(qy2 - (0.9305)) / 0.0876, 2));\n      gb19: exp(-pow(abs(qy2 - (1.0400)) / 0.0876, 2));\n      gs0: (0.2063) * gb0 + (0.1880) * gb1 + (0.2944) * gb2 + (0.2718) * gb3 + (0.2888) * gb4 + (0.3301) * gb5 + (0.4278) * gb6 + (0.4177) * gb7 + (0.5098) * gb8 + (0.0837) * gb9 + (0.0005) * gb10 + (0.0000) * gb11 + (0.0000) * gb12 + (0.0000) * gb13 + (0.0000) * gb14 + (0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (0.0000) * gb19;\n      gs1: (0.1347) * gb0 + (0.1407) * gb1 + (0.1772) * gb2 + (0.2148) * gb3 + (0.2721) * gb4 + (0.3251) * gb5 + (0.3388) * gb6 + (0.3827) * gb7 + (0.3750) * gb8 + (0.2130) * gb9 + (0.0016) * gb10 + (0.0000) * gb11 + (0.0000) * gb12 + (0.0000) * gb13 + (0.0000) * gb14 + (0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (-0.0000) * gb19;\n      gs2: (0.1099) * gb0 + (0.1375) * gb1 + (0.1208) * gb2 + (0.1881) * gb3 + (0.1927) * gb4 + (0.2448) * gb5 + (0.3333) * gb6 + (0.4013) * gb7 + (0.4815) * gb8 + (0.3238) * gb9 + (0.0053) * gb10 + (0.0000) * gb11 + (0.0000) * gb12 + (0.0000) * gb13 + (0.0000) * gb14 + (0.0000) * gb15 + (-0.0000) * gb16 + (-0.0000) * gb17 + (-0.0000) * gb18 + (0.0000) * gb19;\n      gs3: (0.1388) * gb0 + (0.0910) * gb1 + (0.1110) * gb2 + (0.0780) * gb3 + (0.0861) * gb4 + (0.0696) * gb5 + (0.0826) * gb6 + (0.1842) * gb7 + (0.3482) * gb8 + (0.4601) * gb9 + (0.0128) * gb10 + (0.0000) * gb11 + (0.0000) * gb12 + (-0.0000) * gb13 + (-0.0000) * gb14 + (-0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (0.0000) * gb19;\n      gs4: (0.0727) * gb0 + (0.0824) * gb1 + (0.0636) * gb2 + (0.0560) * gb3 + (0.0692) * gb4 + (0.0671) * gb5 + (0.0875) * gb6 + (0.0844) * gb7 + (0.1404) * gb8 + (0.3196) * gb9 + (-0.0041) * gb10 + (-0.0002) * gb11 + (-0.0000) * gb12 + (-0.0000) * gb13 + (0.0000) * gb14 + (0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (0.0000) * gb19;\n      gs5: (0.1019) * gb0 + (0.0690) * gb1 + (0.0702) * gb2 + (0.0634) * gb3 + (0.0588) * gb4 + (0.0571) * gb5 + (0.0683) * gb6 + (0.0869) * gb7 + (0.1362) * gb8 + (0.2357) * gb9 + (-0.0300) * gb10 + (0.0007) * gb11 + (0.0000) * gb12 + (-0.0000) * gb13 + (0.0000) * gb14 + (0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (0.0000) * gb19;\n      gs6: (0.0702) * gb0 + (0.0603) * gb1 + (0.0614) * gb2 + (0.0509) * gb3 + (0.0514) * gb4 + (0.0615) * gb5 + (0.0639) * gb6 + (0.0822) * gb7 + (0.1313) * gb8 + (0.1213) * gb9 + (0.2578) * gb10 + (-0.0186) * gb11 + (-0.0001) * gb12 + (0.0000) * gb13 + (0.0000) * gb14 + (0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (0.0000) * gb19;\n      gs7: (0.0773) * gb0 + (0.0412) * gb1 + (0.0532) * gb2 + (0.0623) * gb3 + (0.0466) * gb4 + (0.0541) * gb5 + (0.0602) * gb6 + (0.0616) * gb7 + (0.0908) * gb8 + (0.1289) * gb9 + (0.2708) * gb10 + (0.0564) * gb11 + (0.0034) * gb12 + (0.0000) * gb13 + (0.0000) * gb14 + (0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (0.0000) * gb19;\n      gs8: (0.0502) * gb0 + (0.0682) * gb1 + (0.0534) * gb2 + (0.0397) * gb3 + (0.0471) * gb4 + (0.0515) * gb5 + (0.0483) * gb6 + (0.0711) * gb7 + (0.0632) * gb8 + (0.1295) * gb9 + (0.2199) * gb10 + (0.2686) * gb11 + (0.0545) * gb12 + (0.0008) * gb13 + (0.0000) * gb14 + (0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (0.0000) * gb19;\n      gs9: (0.0813) * gb0 + (0.0434) * gb1 + (0.0534) * gb2 + (0.0568) * gb3 + (0.0525) * gb4 + (0.0443) * gb5 + (0.0600) * gb6 + (0.0575) * gb7 + (0.0702) * gb8 + (0.1066) * gb9 + (0.1421) * gb10 + (0.3130) * gb11 + (0.4801) * gb12 + (0.0028) * gb13 + (0.0003) * gb14 + (0.0000) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (0.0000) * gb18 + (-0.0000) * gb19;\n      gs10: (0.0485) * gb0 + (0.0677) * gb1 + (0.0498) * gb2 + (0.0516) * gb3 + (0.0482) * gb4 + (0.0654) * gb5 + (0.0423) * gb6 + (0.0740) * gb7 + (0.0533) * gb8 + (0.0774) * gb9 + (0.1334) * gb10 + (0.3263) * gb11 + (0.4614) * gb12 + (-0.0444) * gb13 + (0.0261) * gb14 + (0.0002) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (-0.0000) * gb18 + (-0.0000) * gb19;\n      gs11: (0.0693) * gb0 + (0.0571) * gb1 + (0.0486) * gb2 + (0.0594) * gb3 + (0.0433) * gb4 + (0.0549) * gb5 + (0.0486) * gb6 + (0.0596) * gb7 + (0.0570) * gb8 + (0.0757) * gb9 + (0.0913) * gb10 + (0.3502) * gb11 + (0.3831) * gb12 + (0.3262) * gb13 + (0.2148) * gb14 + (0.0032) * gb15 + (0.0000) * gb16 + (0.0000) * gb17 + (-0.0000) * gb18 + (-0.0000) * gb19;\n      gs12: (0.0865) * gb0 + (0.0640) * gb1 + (0.0825) * gb2 + (0.0412) * gb3 + (0.0508) * gb4 + (0.0509) * gb5 + (0.0641) * gb6 + (0.0591) * gb7 + (0.0691) * gb8 + (0.0728) * gb9 + (0.1177) * gb10 + (0.3749) * gb11 + (0.4250) * gb12 + (0.2888) * gb13 + (0.2199) * gb14 + (0.0041) * gb15 + (0.0000) * gb16 + (-0.0000) * gb17 + (-0.0000) * gb18 + (-0.0000) * gb19;\n      gl: r_glb * (ga0 * gs0 + ga1 * gs1 + ga2 * gs2 + ga3 * gs3 + ga4 * gs4 + ga5 * gs5 + ga6 * gs6 + ga7 * gs7 + ga8 * gs8 + ga9 * gs9 + ga10 * gs10 + ga11 * gs11 + ga12 * gs12);\n      glc: clamp(gl, 0, 1);\n\n      gc: vec3(0.0880, 0.0880, 0.0880);\n      gc: gc + vec3(-0.0081, -0.0068, -0.0008) * smoothstep(0.000, 0.071, glc);\n      gc: gc + vec3(0.0222, 0.0251, 0.0342) * smoothstep(0.071, 0.107, glc);\n      gc: gc + vec3(0.0266, 0.0336, 0.0608) * smoothstep(0.107, 0.144, glc);\n      gc: gc + vec3(0.0230, 0.0375, 0.0911) * smoothstep(0.144, 0.180, glc);\n      gc: gc + vec3(0.0199, 0.0365, 0.0812) * smoothstep(0.180, 0.217, glc);\n      gc: gc + vec3(0.0220, 0.0393, 0.0760) * smoothstep(0.217, 0.253, glc);\n      gc: gc + vec3(0.0238, 0.0366, 0.0576) * smoothstep(0.253, 0.289, glc);\n      gc: gc + vec3(0.0217, 0.0394, 0.0634) * smoothstep(0.289, 0.326, glc);\n      gc: gc + vec3(0.0188, 0.0387, 0.0598) * smoothstep(0.326, 0.362, glc);\n      gc: gc + vec3(0.0156, 0.0401, 0.0592) * smoothstep(0.362, 0.399, glc);\n      gc: gc + vec3(0.0235, 0.0397, 0.0464) * smoothstep(0.399, 0.435, glc);\n      gc: gc + vec3(0.0201, 0.0408, 0.0525) * smoothstep(0.435, 0.472, glc);\n      gc: gc + vec3(0.0261, 0.0397, 0.0455) * smoothstep(0.472, 0.508, glc);\n      gc: gc + vec3(0.0270, 0.0383, 0.0331) * smoothstep(0.508, 0.545, glc);\n      gc: gc + vec3(0.0398, 0.0365, 0.0299) * smoothstep(0.545, 0.581, glc);\n      gc: gc + vec3(0.0420, 0.0361, 0.0234) * smoothstep(0.581, 0.618, glc);\n      gc: gc + vec3(0.0598, 0.0323, 0.0089) * smoothstep(0.618, 0.654, glc);\n      gc: gc + vec3(0.0571, 0.0336, 0.0100) * smoothstep(0.654, 0.691, glc);\n      gc: gc + vec3(0.0609, 0.0340, 0.0046) * smoothstep(0.691, 0.727, glc);\n      gc: gc + vec3(0.0469, 0.0331, 0.0143) * smoothstep(0.727, 0.764, glc);\n      gc: gc + vec3(0.0515, 0.0324, 0.0073) * smoothstep(0.764, 0.800, glc);\n      gc: gc + vec3(0.0387, 0.0324, 0.0181) * smoothstep(0.800, 0.837, glc);\n      gc: gc + vec3(0.1631, 0.0932, -0.0145) * smoothstep(0.837, 0.920, glc);\n\n      /* --- fringe / limb / inner bleed --- */\n      xb: clamp((ad - 43.5 + r_arc) * 0.02941, -1, 1);\n      q1: vec3(0.0044, 0.0038, 0.0027);\n      q2: vec3(0.0007, 0.0001, 0.0014) + 2 * xb * q1;\n      q3: vec3(0.0032, 0.0037, 0.0033) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0008, -0.0015, -0.0010) + 2 * xb * q3 - q2;\n      q2: vec3(0.0007, 0.0005, 0.0006) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0023, -0.0020, -0.0019) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0159, -0.0156, -0.0144) + 2 * xb * q3 - q2;\n      q2: vec3(0.0073, 0.0080, 0.0080) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0362, -0.0374, -0.0403) + 2 * xb * q2 - q1;\n      q1: vec3(0.0120, 0.0164, 0.0250) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0539, -0.0564, -0.0689) + 2 * xb * q1 - q3;\n      fr0: vec3(0.1033, 0.1053, 0.1047) + xb * q2 - q1;\n      q1: vec3(0.0004, -0.0010, -0.0013);\n      q2: vec3(-0.0020, -0.0011, -0.0009) + 2 * xb * q1;\n      q3: vec3(0.0022, 0.0007, -0.0003) + 2 * xb * q2 - q1;\n      q1: vec3(0.0034, 0.0033, 0.0041) + 2 * xb * q3 - q2;\n      q2: vec3(0.0024, 0.0042, 0.0061) + 2 * xb * q1 - q3;\n      q3: vec3(0.0122, 0.0094, 0.0084) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0103, -0.0074, -0.0091) + 2 * xb * q3 - q2;\n      q2: vec3(0.0388, 0.0312, 0.0278) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0302, -0.0240, -0.0286) + 2 * xb * q2 - q1;\n      q1: vec3(0.0612, 0.0570, 0.0699) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0534, -0.0487, -0.0631) + 2 * xb * q1 - q3;\n      fr1: vec3(0.1377, 0.1353, 0.1438) + xb * q2 - q1;\n      q1: vec3(0.0003, 0.0007, 0.0005);\n      q2: vec3(0.0009, 0.0009, 0.0017) + 2 * xb * q1;\n      q3: vec3(-0.0027, -0.0033, -0.0066) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0038, -0.0054, -0.0054) + 2 * xb * q3 - q2;\n      q2: vec3(0.0045, 0.0072, 0.0153) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0065, -0.0037, 0.0041) + 2 * xb * q2 - q1;\n      q1: vec3(0.0048, 0.0013, -0.0060) + 2 * xb * q3 - q2;\n      q2: vec3(0.0059, 0.0007, -0.0015) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0124, -0.0215, -0.0514) + 2 * xb * q2 - q1;\n      q1: vec3(0.0104, 0.0222, 0.0569) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0215, -0.0305, -0.0627) + 2 * xb * q1 - q3;\n      fr2: vec3(0.1245, 0.1329, 0.1747) + xb * q2 - q1;\n      q1: vec3(-0.0036, 0.0028, 0.0077);\n      q2: vec3(-0.0061, 0.0016, 0.0113) + 2 * xb * q1;\n      q3: vec3(-0.0044, 0.0018, 0.0059) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0002, -0.0057, -0.0133) + 2 * xb * q3 - q2;\n      q2: vec3(0.0105, 0.0091, 0.0155) + 2 * xb * q1 - q3;\n      q3: vec3(0.0084, 0.0122, 0.0271) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0052, 0.0004, 0.0145) + 2 * xb * q3 - q2;\n      q2: vec3(0.0077, 0.0198, 0.0366) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0567, -0.0509, -0.0817) + 2 * xb * q2 - q1;\n      q1: vec3(0.0170, 0.0457, 0.1010) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0405, -0.0640, -0.1163) + 2 * xb * q1 - q3;\n      fr3: vec3(0.1842, 0.1934, 0.2619) + xb * q2 - q1;\n      q1: vec3(0.0122, 0.0013, -0.0103);\n      q2: vec3(-0.0089, 0.0037, 0.0108) + 2 * xb * q1;\n      q3: vec3(-0.0285, -0.0064, 0.0047) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0386, -0.0224, -0.0248) + 2 * xb * q3 - q2;\n      q2: vec3(0.0469, 0.0178, 0.0049) + 2 * xb * q1 - q3;\n      q3: vec3(0.0186, -0.0093, -0.0180) + 2 * xb * q2 - q1;\n      q1: vec3(0.0366, 0.0103, 0.0098) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0643, 0.0153, 0.0547) + 2 * xb * q1 - q3;\n      q3: vec3(-0.1755, -0.1049, -0.1259) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0829, 0.0212, 0.0973) + 2 * xb * q3 - q2;\n      q2: vec3(0.0172, -0.0876, -0.2014) + 2 * xb * q1 - q3;\n      fr4: vec3(0.2525, 0.2292, 0.2926) + xb * q2 - q1;\n      q1: vec3(0.0122, 0.0073, -0.0044);\n      q2: vec3(0.0056, -0.0022, -0.0034) + 2 * xb * q1;\n      q3: vec3(-0.0120, 0.0005, 0.0066) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0194, -0.0116, -0.0119) + 2 * xb * q3 - q2;\n      q2: vec3(0.0156, -0.0011, -0.0075) + 2 * xb * q1 - q3;\n      q3: vec3(0.0777, 0.0264, 0.0018) + 2 * xb * q2 - q1;\n      q1: vec3(0.0569, -0.0011, -0.0133) + 2 * xb * q3 - q2;\n      q2: vec3(0.0119, 0.0865, 0.1104) + 2 * xb * q1 - q3;\n      q3: vec3(-0.2852, -0.1784, -0.1835) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0646, 0.0838, 0.1684) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0005, -0.1771, -0.3269) + 2 * xb * q1 - q3;\n      fr5: vec3(0.3830, 0.3173, 0.3689) + xb * q2 - q1;\n      q1: vec3(-0.0102, -0.0070, -0.0183);\n      q2: vec3(0.0186, 0.0066, -0.0032) + 2 * xb * q1;\n      q3: vec3(-0.0031, -0.0041, 0.0013) + 2 * xb * q2 - q1;\n      q1: vec3(0.0001, -0.0187, -0.0110) + 2 * xb * q3 - q2;\n      q2: vec3(0.0117, 0.0082, 0.0076) + 2 * xb * q1 - q3;\n      q3: vec3(0.0791, 0.0125, -0.0304) + 2 * xb * q2 - q1;\n      q1: vec3(0.0598, 0.0106, -0.0105) + 2 * xb * q3 - q2;\n      q2: vec3(0.0518, 0.0874, 0.1022) + 2 * xb * q1 - q3;\n      q3: vec3(-0.3059, -0.1827, -0.1607) + 2 * xb * q2 - q1;\n      q1: vec3(-0.1068, 0.0322, 0.1252) + 2 * xb * q3 - q2;\n      q2: vec3(0.0227, -0.1626, -0.3270) + 2 * xb * q1 - q3;\n      fr6: vec3(0.4572, 0.3628, 0.4008) + xb * q2 - q1;\n      q1: vec3(-0.0188, -0.0030, -0.0089);\n      q2: vec3(-0.0002, 0.0014, -0.0135) + 2 * xb * q1;\n      q3: vec3(0.0043, -0.0038, -0.0021) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0083, -0.0434, -0.0301) + 2 * xb * q3 - q2;\n      q2: vec3(0.0220, 0.0284, 0.0383) + 2 * xb * q1 - q3;\n      q3: vec3(0.0267, -0.0347, -0.0897) + 2 * xb * q2 - q1;\n      q1: vec3(0.0513, 0.0456, 0.0300) + 2 * xb * q3 - q2;\n      q2: vec3(0.0734, 0.0693, 0.0532) + 2 * xb * q1 - q3;\n      q3: vec3(-0.3399, -0.1763, -0.1049) + 2 * xb * q2 - q1;\n      q1: vec3(-0.1496, -0.0375, 0.0516) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0455, -0.1856, -0.3384) + 2 * xb * q1 - q3;\n      fr7: vec3(0.5209, 0.4010, 0.4138) + xb * q2 - q1;\n      q1: vec3(-0.0191, -0.0027, 0.0018);\n      q2: vec3(-0.0157, 0.0092, 0.0015) + 2 * xb * q1;\n      q3: vec3(0.0036, -0.0082, -0.0118) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0070, -0.0183, 0.0032) + 2 * xb * q3 - q2;\n      q2: vec3(0.0410, 0.0247, 0.0466) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0179, -0.0280, -0.0703) + 2 * xb * q2 - q1;\n      q1: vec3(0.0551, 0.0612, 0.0527) + 2 * xb * q3 - q2;\n      q2: vec3(0.0839, 0.1028, 0.0647) + 2 * xb * q1 - q3;\n      q3: vec3(-0.3265, -0.1700, -0.0468) + 2 * xb * q2 - q1;\n      q1: vec3(-0.1644, -0.0366, 0.0510) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0899, -0.2094, -0.3334) + 2 * xb * q1 - q3;\n      fr8: vec3(0.5684, 0.4631, 0.4548) + xb * q2 - q1;\n      q1: vec3(-0.0245, -0.0117, -0.0004);\n      q2: vec3(-0.0039, 0.0173, 0.0066) + 2 * xb * q1;\n      q3: vec3(-0.0202, -0.0340, -0.0446) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0078, -0.0188, 0.0127) + 2 * xb * q3 - q2;\n      q2: vec3(0.0592, 0.0067, 0.0177) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0594, -0.0489, -0.0719) + 2 * xb * q2 - q1;\n      q1: vec3(0.0436, 0.0451, 0.0184) + 2 * xb * q3 - q2;\n      q2: vec3(0.0681, 0.0929, 0.0458) + 2 * xb * q1 - q3;\n      q3: vec3(-0.3024, -0.1788, -0.0318) + 2 * xb * q2 - q1;\n      q1: vec3(-0.1892, -0.0807, 0.0031) + 2 * xb * q3 - q2;\n      q2: vec3(-0.1614, -0.2748, -0.3884) + 2 * xb * q1 - q3;\n      fr9: vec3(0.6207, 0.5231, 0.4916) + xb * q2 - q1;\n      q1: vec3(-0.0191, -0.0093, 0.0008);\n      q2: vec3(0.0183, 0.0247, 0.0227) + 2 * xb * q1;\n      q3: vec3(-0.0452, -0.0253, -0.0192) + 2 * xb * q2 - q1;\n      q1: vec3(0.0282, 0.0023, 0.0396) + 2 * xb * q3 - q2;\n      q2: vec3(0.0726, 0.0140, 0.0019) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0391, -0.0261, -0.0167) + 2 * xb * q2 - q1;\n      q1: vec3(0.0495, 0.0611, 0.0067) + 2 * xb * q3 - q2;\n      q2: vec3(0.0774, 0.1113, 0.0906) + 2 * xb * q1 - q3;\n      q3: vec3(-0.2338, -0.1285, 0.0137) + 2 * xb * q2 - q1;\n      q1: vec3(-0.1648, -0.1021, -0.0062) + 2 * xb * q3 - q2;\n      q2: vec3(-0.2229, -0.2928, -0.4020) + 2 * xb * q1 - q3;\n      fr10: vec3(0.6794, 0.5901, 0.5525) + xb * q2 - q1;\n      q1: vec3(0.0047, -0.0064, -0.0266);\n      q2: vec3(0.0285, 0.0088, -0.0104) + 2 * xb * q1;\n      q3: vec3(-0.0359, -0.0139, 0.0212) + 2 * xb * q2 - q1;\n      q1: vec3(0.0658, 0.0030, -0.0009) + 2 * xb * q3 - q2;\n      q2: vec3(0.0422, 0.0102, -0.0020) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0199, -0.0211, -0.0178) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0406, 0.0284, -0.0198) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0554, 0.0537, 0.0616) + 2 * xb * q1 - q3;\n      q3: vec3(-0.2921, -0.1278, 0.0371) + 2 * xb * q2 - q1;\n      q1: vec3(-0.3289, -0.2088, -0.1082) + 2 * xb * q3 - q2;\n      q2: vec3(-0.5043, -0.4032, -0.4418) + 2 * xb * q1 - q3;\n      fr11: vec3(0.6213, 0.5940, 0.5544) + xb * q2 - q1;\n      q1: vec3(-0.0118, 0.0041, -0.0118);\n      q2: vec3(-0.0032, 0.0113, 0.0018) + 2 * xb * q1;\n      q3: vec3(-0.0034, -0.0138, -0.0029) + 2 * xb * q2 - q1;\n      q1: vec3(0.0113, -0.0055, 0.0134) + 2 * xb * q3 - q2;\n      q2: vec3(0.0204, -0.0022, -0.0080) + 2 * xb * q1 - q3;\n      q3: vec3(0.0379, -0.0008, -0.0452) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0246, 0.0310, 0.0019) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0640, 0.0446, 0.1093) + 2 * xb * q1 - q3;\n      q3: vec3(-0.1148, -0.0743, 0.0350) + 2 * xb * q2 - q1;\n      q1: vec3(-0.2669, -0.2162, -0.1037) + 2 * xb * q3 - q2;\n      q2: vec3(-0.4666, -0.4325, -0.4420) + 2 * xb * q1 - q3;\n      fr12: vec3(0.6507, 0.6218, 0.5768) + xb * q2 - q1;\n      q1: vec3(-0.0159, -0.0022, -0.0105);\n      q2: vec3(-0.0080, 0.0011, 0.0045) + 2 * xb * q1;\n      q3: vec3(-0.0072, -0.0037, 0.0059) + 2 * xb * q2 - q1;\n      q1: vec3(0.0172, -0.0159, 0.0109) + 2 * xb * q3 - q2;\n      q2: vec3(0.0187, -0.0131, -0.0189) + 2 * xb * q1 - q3;\n      q3: vec3(0.0349, 0.0204, -0.0372) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0160, 0.0321, -0.0088) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0613, 0.0246, 0.1116) + 2 * xb * q1 - q3;\n      q3: vec3(-0.1264, -0.0502, 0.0772) + 2 * xb * q2 - q1;\n      q1: vec3(-0.1830, -0.1818, -0.1074) + 2 * xb * q3 - q2;\n      q2: vec3(-0.4512, -0.4139, -0.4278) + 2 * xb * q1 - q3;\n      fr13: vec3(0.6045, 0.6372, 0.6406) + xb * q2 - q1;\n      q1: vec3(-0.0165, -0.0025, -0.0107);\n      q2: vec3(0.0003, 0.0050, -0.0002) + 2 * xb * q1;\n      q3: vec3(-0.0108, -0.0069, 0.0112) + 2 * xb * q2 - q1;\n      q1: vec3(0.0052, -0.0112, 0.0160) + 2 * xb * q3 - q2;\n      q2: vec3(0.0229, -0.0017, -0.0224) + 2 * xb * q1 - q3;\n      q3: vec3(0.0197, 0.0223, -0.0304) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0137, 0.0278, -0.0007) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0330, -0.0016, 0.0847) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0752, -0.0939, 0.0485) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0628, -0.1913, -0.1692) + 2 * xb * q3 - q2;\n      q2: vec3(-0.3289, -0.4415, -0.4892) + 2 * xb * q1 - q3;\n      fr14: vec3(0.6013, 0.5851, 0.6208) + xb * q2 - q1;\n      q1: vec3(-0.0164, -0.0069, -0.0133);\n      q2: vec3(0.0035, 0.0057, 0.0187) + 2 * xb * q1;\n      q3: vec3(-0.0002, -0.0096, 0.0191) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0100, -0.0204, 0.0147) + 2 * xb * q3 - q2;\n      q2: vec3(0.0185, 0.0102, -0.0346) + 2 * xb * q1 - q3;\n      q3: vec3(0.0053, 0.0300, -0.0335) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0206, 0.0203, -0.0046) + 2 * xb * q3 - q2;\n      q2: vec3(0.0021, -0.0052, 0.0950) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0008, -0.1042, 0.0577) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0047, -0.2370, -0.1492) + 2 * xb * q3 - q2;\n      q2: vec3(-0.2804, -0.5193, -0.4704) + 2 * xb * q1 - q3;\n      fr15: vec3(0.5847, 0.5193, 0.6428) + xb * q2 - q1;\n      q1: vec3(0.0126, 0.0059, -0.0054);\n      q2: vec3(-0.0149, -0.0129, 0.0174) + 2 * xb * q1;\n      q3: vec3(0.0098, -0.0017, 0.0321) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0021, -0.0057, 0.0158) + 2 * xb * q3 - q2;\n      q2: vec3(0.0119, 0.0110, -0.0430) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0289, -0.0011, -0.0556) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0108, 0.0161, 0.0045) + 2 * xb * q3 - q2;\n      q2: vec3(0.0104, -0.0026, 0.1029) + 2 * xb * q1 - q3;\n      q3: vec3(0.0848, -0.0308, 0.0975) + 2 * xb * q2 - q1;\n      q1: vec3(0.0877, -0.1236, -0.0712) + 2 * xb * q3 - q2;\n      q2: vec3(-0.1540, -0.3599, -0.3380) + 2 * xb * q1 - q3;\n      fr16: vec3(0.6162, 0.5833, 0.7116) + xb * q2 - q1;\n      q1: vec3(0.0284, 0.0147, 0.0008);\n      q2: vec3(-0.0386, -0.0191, 0.0175) + 2 * xb * q1;\n      q3: vec3(-0.0051, -0.0029, 0.0179) + 2 * xb * q2 - q1;\n      q1: vec3(0.0164, 0.0089, -0.0019) + 2 * xb * q3 - q2;\n      q2: vec3(0.0114, 0.0041, -0.0360) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0312, -0.0181, -0.0221) + 2 * xb * q2 - q1;\n      q1: vec3(0.0360, 0.0265, 0.0426) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0036, 0.0082, 0.0826) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0238, -0.0326, -0.0378) + 2 * xb * q2 - q1;\n      q1: vec3(-0.0891, -0.1098, -0.3268) + 2 * xb * q3 - q2;\n      q2: vec3(-0.4061, -0.3547, -0.6800) + 2 * xb * q1 - q3;\n      fr17: vec3(0.4434, 0.5685, 0.5268) + xb * q2 - q1;\n      q1: vec3(0.0222, 0.0164, 0.0136);\n      q2: vec3(-0.0484, -0.0210, 0.0109) + 2 * xb * q1;\n      q3: vec3(-0.0169, -0.0048, 0.0129) + 2 * xb * q2 - q1;\n      q1: vec3(0.0712, 0.0412, 0.0019) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0038, -0.0094, -0.0350) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0731, -0.0509, -0.0236) + 2 * xb * q2 - q1;\n      q1: vec3(0.0352, 0.0234, 0.0580) + 2 * xb * q3 - q2;\n      q2: vec3(0.0103, 0.0256, 0.0658) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0062, 0.0037, -0.0629) + 2 * xb * q2 - q1;\n      q1: vec3(0.1401, 0.0508, -0.3048) + 2 * xb * q3 - q2;\n      q2: vec3(-0.1054, -0.1494, -0.6238) + 2 * xb * q1 - q3;\n      fr18: vec3(0.5663, 0.6509, 0.5444) + xb * q2 - q1;\n      q1: vec3(-0.0142, 0.0044, 0.0204);\n      q2: vec3(-0.0263, -0.0172, -0.0058) + 2 * xb * q1;\n      q3: vec3(-0.0189, -0.0113, 0.0017) + 2 * xb * q2 - q1;\n      q1: vec3(0.0847, 0.0493, 0.0093) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0081, -0.0148, -0.0271) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0954, -0.0625, -0.0261) + 2 * xb * q2 - q1;\n      q1: vec3(0.0355, 0.0528, 0.0769) + 2 * xb * q3 - q2;\n      q2: vec3(0.0424, 0.0450, 0.0493) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0285, -0.0663, -0.1088) + 2 * xb * q2 - q1;\n      q1: vec3(0.2020, -0.0324, -0.3136) + 2 * xb * q3 - q2;\n      q2: vec3(-0.0629, -0.3158, -0.6196) + 2 * xb * q1 - q3;\n      fr19: vec3(0.5693, 0.5342, 0.5388) + xb * q2 - q1;\n      q1: vec3(-0.0478, -0.0213, 0.0096);\n      q2: vec3(-0.0017, -0.0015, -0.0008) + 2 * xb * q1;\n      q3: vec3(-0.0069, -0.0149, -0.0166) + 2 * xb * q2 - q1;\n      q1: vec3(0.0568, 0.0446, 0.0257) + 2 * xb * q3 - q2;\n      q2: vec3(0.0003, -0.0023, -0.0136) + 2 * xb * q1 - q3;\n      q3: vec3(-0.1029, -0.0754, -0.0370) + 2 * xb * q2 - q1;\n      q1: vec3(0.0653, 0.0624, 0.0638) + 2 * xb * q3 - q2;\n      q2: vec3(0.0512, 0.0371, 0.0270) + 2 * xb * q1 - q3;\n      q3: vec3(-0.0793, -0.0830, -0.0953) + 2 * xb * q2 - q1;\n      q1: vec3(0.1016, 0.0306, -0.1071) + 2 * xb * q3 - q2;\n      q2: vec3(-0.1606, -0.1671, -0.2649) + 2 * xb * q1 - q3;\n      fr20: vec3(0.4707, 0.5860, 0.7301) + xb * q2 - q1;\n      fringec: fr0;\n      fringec: fringec + (fr1 - fr0) * smoothstep(-0.360, -0.290, rdf);\n      fringec: fringec + (fr2 - fr1) * smoothstep(-0.290, -0.225, rdf);\n      fringec: fringec + (fr3 - fr2) * smoothstep(-0.225, -0.175, rdf);\n      fringec: fringec + (fr4 - fr3) * smoothstep(-0.175, -0.140, rdf);\n      fringec: fringec + (fr5 - fr4) * smoothstep(-0.140, -0.115, rdf);\n      fringec: fringec + (fr6 - fr5) * smoothstep(-0.115, -0.095, rdf);\n      fringec: fringec + (fr7 - fr6) * smoothstep(-0.095, -0.076, rdf);\n      fringec: fringec + (fr8 - fr7) * smoothstep(-0.076, -0.058, rdf);\n      fringec: fringec + (fr9 - fr8) * smoothstep(-0.058, -0.041, rdf);\n      fringec: fringec + (fr10 - fr9) * smoothstep(-0.041, -0.024, rdf);\n      fringec: fringec + (fr11 - fr10) * smoothstep(-0.024, -0.008, rdf);\n      fringec: fringec + (fr12 - fr11) * smoothstep(-0.008, 0.008, rdf);\n      fringec: fringec + (fr13 - fr12) * smoothstep(0.008, 0.024, rdf);\n      fringec: fringec + (fr14 - fr13) * smoothstep(0.024, 0.040, rdf);\n      fringec: fringec + (fr15 - fr14) * smoothstep(0.040, 0.058, rdf);\n      fringec: fringec + (fr16 - fr15) * smoothstep(0.058, 0.077, rdf);\n      fringec: fringec + (fr17 - fr16) * smoothstep(0.077, 0.098, rdf);\n      fringec: fringec + (fr18 - fr17) * smoothstep(0.098, 0.122, rdf);\n      fringec: fringec + (fr19 - fr18) * smoothstep(0.122, 0.150, rdf);\n      fringec: fringec + (fr20 - fr19) * smoothstep(0.150, 0.180, rdf);\n\n      /* --- sphere interior --- */\n      ix: clamp(gx * 2, -1, 1);\n      iy: clamp(gy, -1, 1);\n      ia0: 1; ia1: ix; ia2: 2 * ix * ia1 - ia0; ia3: 2 * ix * ia2 - ia1;\n      ib0: 1; ib1: iy; ib2: 2 * iy * ib1 - ib0; ib3: 2 * iy * ib2 - ib1; ib4: 2 * iy * ib3 - ib2;\n      ic0: vec3(0.4909, 0.4067, 0.6397) * ib0 + vec3(-0.4182, -0.3415, -0.8635) * ib1 + vec3(-0.0289, -0.0342, 0.4336) * ib2 + vec3(-0.0129, 0.0317, -0.2068) * ib3 + vec3(0.0584, 0.0165, 0.0591) * ib4;\n      ic1: vec3(-0.1108, -0.1225, -0.5999) * ib0 + vec3(0.4211, 0.3566, 0.9231) * ib1 + vec3(-0.4027, -0.3389, -0.3213) * ib2 + vec3(-0.0348, 0.0324, -0.1300) * ib3 + vec3(0.1308, 0.0575, 0.0979) * ib4;\n      ic2: vec3(0.1710, 0.2167, 0.3545) * ib0 + vec3(-0.3085, -0.3925, -0.6927) * ib1 + vec3(0.3242, 0.3239, 0.5835) * ib2 + vec3(-0.3216, -0.2390, -0.3600) * ib3 + vec3(0.1381, 0.0819, 0.0939) * ib4;\n      ic3: vec3(-0.2184, -0.2944, -0.4816) * ib0 + vec3(0.2828, 0.4144, 0.6924) * ib1 + vec3(-0.0107, -0.1108, -0.2180) * ib2 + vec3(-0.1069, -0.0421, -0.0294) * ib3 + vec3(0.0547, 0.0298, 0.0296) * ib4;\n      intc: ic0 * ia0 + ic1 * ia1 + ic2 * ia2 + ic3 * ia3;\n\n      /* ---------- hue ---------- */\n      hgc: cos(r_hg); hgs: sin(r_hg);\n      gcr: dot(gc, vec3(.213 + .787 * hgc - .213 * hgs, .715 - .715 * hgc - .715 * hgs, .072 - .072 * hgc + .928 * hgs));\n      gcg: dot(gc, vec3(.213 - .213 * hgc + .143 * hgs, .715 + .285 * hgc + .140 * hgs, .072 - .072 * hgc - .283 * hgs));\n      gcb: dot(gc, vec3(.213 - .213 * hgc - .787 * hgs, .715 - .715 * hgc + .715 * hgs, .072 + .928 * hgc + .072 * hgs));\n      gc2: clamp(vec3(gcr, gcg, gcb), 0, 1);\n      hfc: cos(r_hf); hfs: sin(r_hf);\n      fcr: dot(fringec, vec3(.213 + .787 * hfc - .213 * hfs, .715 - .715 * hfc - .715 * hfs, .072 - .072 * hfc + .928 * hfs));\n      fcg: dot(fringec, vec3(.213 - .213 * hfc + .143 * hfs, .715 + .285 * hfc + .140 * hfs, .072 - .072 * hfc - .283 * hfs));\n      fcb: dot(fringec, vec3(.213 - .213 * hfc - .787 * hfs, .715 - .715 * hfc + .715 * hfs, .072 + .928 * hfc + .072 * hfs));\n      fr2: clamp(vec3(fcr, fcg, fcb), 0, 1);\n\n      /* ---------- compose: glow field -> fringe band -> sphere interior ---------- */\n      wF: 1 - smoothstep(.13, .21, rf0);\n      col: mix(gc2, fr2, wF);\n      wI: 1 - smoothstep(-.36, -.29, rd);\n      col: mix(col, intc, wI);\n      lum0: dot(col, vec3(.2126, .7152, .0722));\n      col: mix(vec3(lum0), col, r_sat);\n      col: col * vec3(1 + r_warm, 1, 1 - r_warm);\n\n      /* ---------- two four-point stars (fixed centres) ---------- */\n      bx: gx + .0032;\n      by: gy + .0006;\n      bsc: cos(r_srot);\n      bss: sin(r_srot);\n      br: length(vec2(bx, by));\n      bxa: abs(bx * bsc - by * bss) * r_sarm;\n      bya: abs(bx * bss + by * bsc) / r_sarm;\n      bcore: exp(-pow(abs(br) / .0048, 2));\n      bglow: exp(-pow(abs(br) / .014, 2));\n      bhalo: .26 / (1 + pow(br / .034, 2));\n      bspx: .62 * exp(-bya / .00075) * exp(-pow(bxa / (.044 * r_sax), 1.3)) + .17 * exp(-bya / .0022) * exp(-pow(bxa / (.022 * r_sax), 1.3));\n      bspy: .62 * exp(-bxa / .00075) * exp(-pow(bya / (.050 * r_sax), 1.3)) + .17 * exp(-bxa / .0022) * exp(-pow(bya / (.025 * r_sax), 1.3));\n      col: mix(col, vec3(1, .985, .96), clamp((bcore * .84 + bglow * .50) * r_sbr, 0, 1));\n      col: col + vec3(1, .95, .90) * clamp((bspx + bspy + bhalo) * r_sbr, 0, 1);\n\n      sx: gx - .0876;\n      sy: gy + .0844;\n      sr: length(vec2(sx, sy));\n      sxa: abs(sx * bsc - sy * bss) * r_sarm;\n      sya: abs(sx * bss + sy * bsc) / r_sarm;\n      score: exp(-pow(abs(sr) / .0033, 2));\n      sglow: exp(-pow(abs(sr) / .0105, 2));\n      shalo: .13 / (1 + pow(sr / .017, 2));\n      sspx: .60 * exp(-sya / .0008) * exp(-pow(sxa / (.028 * r_sax), 1.3)) + .16 * exp(-sya / .0024) * exp(-pow(sxa / (.012 * r_sax), 1.3));\n      sspy: .60 * exp(-sxa / .0008) * exp(-pow(sya / (.030 * r_sax), 1.3)) + .16 * exp(-sxa / .0024) * exp(-pow(sya / (.013 * r_sax), 1.3));\n      col: mix(col, vec3(1, .985, .96), clamp((score * .88 + sglow * .50) * r_sbr, 0, 1));\n      col: col + vec3(1, .95, .90) * clamp((sspx + sspy + shalo) * r_sbr, 0, 1);\n\n      /* ---------- dust: 4 layers of hashed specks ---------- */\n      prelum: dot(col, vec3(.2126, .7152, .0722));\n      k*4 {\n        cs: pick(k: .011, .020, .036, .066);\n        off: pick(k: 17.3, 51.1, 83.7, 127.9);\n        ccx: floor(gx / cs);\n        ccy: floor(gy / cs);\n        cec: vec2(ccx, ccy) + off;\n        ra: random(cec, 1);\n        rb: random(cec, 2);\n        rc: random(cec, 3);\n        rd_: random(cec, 4);\n        rk: random(cec, 5);\n        dpx: (ccx + .25 + .5 * ra) * cs;\n        dpy: (ccy + .25 + .5 * rb) * cs;\n        pqx: dpx + .7422;\n        pqy: dpy - 1.2827;\n        prd: sqrt(pqx * pqx + pqy * pqy) - 1.3122;\n        pad: atan(pqx, -pqy) * 57.29578;\n        darkw: 1 - smoothstep(.10, .28, prelum);\n        inw: 1 - smoothstep(-.02, .04, prd);\n        spg: .30 + 1.20 * smoothstep(-.74, -.12, prd);\n        frw: smoothstep(31, 44, pad) * exp(-pow(abs(prd - .06) / .28, 2));\n        cld: (1 - smoothstep(34, 46, pad)) * smoothstep(.10, .26, prelum) * (1 - smoothstep(.80, .93, prelum));\n        dens: darkw * ((1 - inw) * .82 * r_dsky + inw * spg * r_dsph) + (1 - darkw) * (.16 + frw * 1.05 * r_dfr) + cld * .42 * r_dcld;\n        mult: pick(k: .64, .74, .70, .56);\n        match(rd_ < dens * mult) {\n          cat: random(cec, 6);\n          hc: random(cec, 7);\n          wblue: (1 - darkw) * .88;\n          dcol: match(\n            cat < .46 + r_wb: match(hc < .25: #ff5a26, hc < .55: #ff7a30, hc < .8: #ff9a3c, hc < .93: #ffbe55, #ff4f4a),\n            cat < .56 + r_wb * .5: match(hc < .5: #9fd66a, #c8c85a),\n            cat < .63 + r_wb * .5: match(hc < .5: #5fd0f2, #7fb0ff),\n            cat < .80 + r_wb * .5: match(hc < .5: #4f86ff, #6ea6ff),\n            match(hc < .5: #fff2dc, #ffffff)\n          );\n          bcol: match(hc < .45: #ffffff, hc < .72: #f2f6ff, hc < .90: #dfe9ff, #fff6e6);\n          dc_l: dot(dcol, vec3(.2126, .7152, .0722));\n          dcol3: mix(dcol, vec3(dc_l), (1 - inw) * .62);\n          dcol2: mix(dcol3, bcol, wblue * .9);\n          rr: r_dsz * (pick(k: .50, .68, .92, 1.22) + rc * rc * pick(k: .45, .60, .88, 1.18)) / 1080;\n          sdst: length(vec2(gx - dpx, gy - dpy));\n          dotv: clamp((rr - sdst) / .00050, 0, 1);\n          col: mix(col, dcol2 * (.80 + .20 * rk), dotv);\n        }\n      }\n\n      /* ---------- film grain ---------- */\n      lum: dot(col, vec3(.2126, .7152, .0722));\n      nx: gx * .8 - gy * .6;\n      ny: gx * .6 + gy * .8;\n      g1: noise(vec2(nx, ny) * 520 + 2.1);\n      g2: noise(vec2(nx, ny) * 520 + 17.3);\n      g3: noise(vec2(nx, ny) * 520 + 41.7);\n      g4: noise(vec2(nx - ny, nx + ny) * 760 + 7.7);\n      g5: noise(vec2(nx, ny) * 280 + 29.4);\n      gw: (.27 + .80 * smoothstep(.05, .40, lum) - .72 * smoothstep(.42, .84, lum)) * r_gamp;\n      col: col + ((g1 - .5) + .32 * (g4 - .5) + .26 * (g5 - .5)) * (.56 * gw) + (vec3(g2, g2, g3) - .5) * (.10 * gw);\n\n      fill: col;\n    );\n  ", "        --spin(c, a): c * cos(a) + vec3(.577) * dot(c, vec3(.577)) * (1 - cos(a)) + vec3(c.z - c.y, c.x - c.z, c.y - c.x) * (.577 * sin(a));\n        --lamp(dx, dy, sx, sy, w): exp(-pow(abs(dx * cos(w) + dy * sin(w)) / sx, 2) - pow(abs(dy * cos(w) - dx * sin(w)) / sy, 2));\n        @grid: 1 / 100% 100%;\n        @content: @paint(\n          /* ---------- 1. coordinates: W = 1, y down ---------- */\n          gx: pos.x;\n          gy: -pos.y;\n\n          /* ---------- variation ---------- */\n          r_roll: random();                    /* same seed + same first draw = same number in all three doodles */\n          r_hs: (r_roll - .5) * 1.0;           /* hue turn of the blue mist (rad) */\n          r_hk: (r_roll - .5) * .9;            /* hue turn of the green hills (rad) */\n          r_glb: .94 + random() * .12;         /* mist brightness */\n          r_shift: (random() - .5) * .12;      /* the hills drift sideways */\n          r_hx: .84 + random() * .32;          /* the hills stretch horizontally */\n          r_h3: .76 + random() * .48;          /* each ridge breathes vertically */\n          r_h2: .76 + random() * .48;\n          r_h1: .76 + random() * .48;\n          r_y3: (random() - .5) * .09;         /* and each crest rides higher or lower */\n          r_y2: (random() - .5) * .09;\n          r_y1: (random() - .5) * .07;\n          r_mist: (random() - .5) * .14;       /* the mist pools drift */\n          r_srot: (random() - .5) * .9;        /* the star's rays tilt (rad) */\n          r_sarm: .72 + random() * .56;        /* horizontal vs vertical ray balance */\n          r_diag: .35 + random() * .85;        /* how visible the diagonal rays are */\n          r_warm: (random() - .5) * .10;       /* warm <-> cool tilt */\n          r_sat: .90 + random() * .22;         /* saturation */\n          r_sax: .85 + random() * .30;         /* star arm length */\n          r_sbr: .85 + random() * .30;         /* star brightness */\n          r_dsky: .75 + random() * .50;        /* dust density */\n          r_dsz: .86 + random() * .28;         /* dust speck size */\n          r_wb: (random() - .5) * .10;         /* dust warm <-> cool bias */\n          r_gamp: .88 + random() * .24;        /* grain strength */\n\n          /* ---------- 2. hill ridges ---------- */\n          hx: (gx + r_shift) * r_hx;\n          xc: clamp(hx, -.5, .25);\n          h3: .354 + r_y3 + (1.206 * hx * hx * hx * hx + .879 * hx * hx * hx - .051 * hx * hx - .48 * hx) * r_h3;\n          h2: .068 + r_y2 + (((.631 * xc + 1.383) * xc + .446) * xc) * r_h2;\n          h1: -.125 + r_y1 + .109 * r_h1 * exp(-pow(abs(hx - .118) / .132, 2));\n\n          /* ---------- 3. night sky: blue mist pooled below the star ---------- */\n          /* five pools of light + the night base */\n          fb: .138 - .007 * gx + .011 * gy;\n          fb+: .561 * $lamp((gx + .439 + r_mist), (gy - .390 - .6 * r_mist), .540, .097, -5deg);\n          fb+: .710 * $lamp((gx - .428 - .4 * r_mist), (gy - .214 + .5 * r_mist), .540, .218, -10deg);\n          fb+: .571 * $lamp((gx + .112 + .7 * r_mist), (gy - .033), .450, .118, 6deg);\n          fb+: .510 * $lamp((gx - .086 + .5 * r_mist), (gy + .112 + .4 * r_mist), .099, .293, -90deg);\n          fb+: .531 * $lamp((gx - .754 + .5 * r_mist), (gy + .137), .540, .153, 10deg);\n          /* each crest also breathes a little light into the mist above it */\n          fb+: .054 * exp(-pow(abs(gy - h3 + .035) / .045, 2));\n          fb+: .105 * exp(-pow(abs(gy - h2 - .042) / .037, 2));\n          fb: fb - .07 * smoothstep(.083, .128, hx) * exp(-pow(abs(gy - h1 - .027) / .005, 2));\n          fb: clamp(fb * r_glb, 0, 1);\n          sky: gradient(fb,\n                 #22251e .10, #272e27 .15, #2c3a36 .20, #36494b .25, #3f5a61 .35,\n                 #4d707f .47, #59869d .585, #74a8bc .71, #a4cad9 .84, #afd3e2 .90, #cfe6ec 1);\n\n          /* ---------- 4. three green hills rolling across the mist ---------- */\n          /* hill 3 · foreground */\n          d3: gy - h3;\n          eU3: max(.203 - .492 * smoothstep(0, .4, hx), .003);\n          w3: smoothstep(.2, .45, hx);\n          rim3: clamp(.85 + .15 * w3, 0, 1);\n          deep3: .183 - .053 * w3;\n          q3: smoothstep(.22, .5, hx);\n          d03: max(.024 - 1.326 * q3, 0);\n          L3: exp(-1.548 - .749 * q3);\n          prof3: exp(-pow(max(d3 - d03, 0) / L3, 1.58));\n          g3: deep3 + (rim3 - deep3) * prof3;\n          c3: smoothstep(-eU3, .053, d3);\n\n          /* hill 2 · middle */\n          d2: gy - h2;\n          rim2: clamp(.252 + .893 * smoothstep(-.42, -.06, hx) - .043 * smoothstep(.02, .18, hx), 0, 1);\n          deep2: clamp(.213 + .264 * smoothstep(-.24, .04, hx), 0, 1);\n          L2: exp(-2.541 + 1.427 * smoothstep(-.26, .04, hx));\n          T2: max(.101 + .14 * exp(-pow(abs(hx + .16) / .3, 2)), 0);\n          prof2: exp(-max(d2, 0) / L2);\n          g2: deep2 + (rim2 - deep2) * prof2;\n          gate2: (1 - smoothstep(.06, .17, hx)) * smoothstep(0, .02, T2);\n          c2: smoothstep(-.035, .034, d2) * (1 - smoothstep(T2 - .08, T2, d2)) * gate2;\n\n          /* hill 1 · upper right */\n          d1: gy - h1;\n          rim1: clamp(.892 - .129 * smoothstep(.2, .45, hx), 0, 1);\n          deep1: clamp(.635 - .282 * smoothstep(.2, .45, hx), 0, 1);\n          L1: exp(-2.858);\n          T1: max(.044 + .086 * smoothstep(.15, .3, hx), 0);\n          prof1: exp(-max(d1, 0) / L1);\n          g1: deep1 + (rim1 - deep1) * prof1;\n          gate1: smoothstep(.083, .128, hx) * smoothstep(0, .01, T1);\n          c1: smoothstep(-.042, .041, d1) * (1 - smoothstep(T1 - .087, T1, d1)) * gate1;\n\n          /* stack front to back */\n          C23: c2 * (1 - c3);\n          C13: c1 * (1 - c3) * (1 - c2);\n          cov: 1 - (1 - c3) * (1 - c2) * (1 - c1);\n          tg: clamp((g3 * c3 + g2 * C23 + g1 * C13) / max(cov, .0001), 0, 1);\n\n          sky: $spin(sky, r_hs);\n          green: $spin(gradient(tg,\n                   #21271d .12, #263023 .16, #2b3828 .22, #34472f .28, #3d5737 .335,\n                   #45663e .40, #4d7548 .46, #55844f .525, #5f9356 .585, #6ba25f .645,\n                   #7cb16b .70, #93c07c .76, #acd09a .82, #bedaa4 .88, #d5e6b8 1), r_hk);\n          col: mix(sky, green, cov);\n\n          /* ---------- 5. colour grade ---------- */\n          lum0: dot(col, vec3(.2126, .7152, .0722));\n          col: mix(vec3(lum0), col, r_sat);\n          col: col * vec3(1 + r_warm, 1, 1 - r_warm);\n\n          /* ---------- 6. the star: fixed centre (.009, -.206) ---------- */\n          stx: gx - .009;\n          sty: gy + .206;\n          ssc: cos(r_srot);\n          sss: sin(r_srot);\n          sr: length(vec2(stx, sty));\n          sxa: abs(stx * ssc - sty * sss) * r_sarm;\n          sya: abs(stx * sss + sty * ssc) / r_sarm;\n          /* a warm halo, four long rays + four short diagonals, and a white-hot core */\n          shalo: exp(-pow(sr / .044, 1.35));\n          shx: exp(-pow(sya / .0024, 1.2)) * exp(-pow(sxa / (.08 * r_sax), 1.5));\n          shy: exp(-pow(sxa / .0024, 1.2)) * exp(-pow(sya / (.08 * r_sax), 1.5));\n          sdia: r_diag * exp(-pow(abs(sxa - sya) / .0025, 1.5)) * exp(-pow(sr / .045, 1.5));\n          sray: clamp(shx + shy + .55 * sdia, 0, 1.3);\n          score: exp(-pow(sr / .02, 2));\n          sglow: exp(-pow(sr / .032, 2));\n          col: mix(col, vec3(1, .60, .36), clamp(shalo * .95 * r_sbr, 0, 1));\n          col: mix(col, vec3(1, .74, .44), clamp(sray * 1.2 * r_sbr, 0, 1));\n          col: mix(col, vec3(1, 1, 1), clamp((score * 1.2 + sglow * .38) * r_sbr, 0, 1));\n\n          /* ---------- 7. dust ---------- */\n          prelum: dot(col, vec3(.2126, .7152, .0722));\n          k*4 {\n            cs: pick(k: .011, .020, .036, .066);\n            cc: floor(vec2(gx, gy) / cs);\n            ch: cc + pick(k: 17.3, 51.1, 83.7, 127.9);\n            ra: random(ch, 1);\n            rb: random(ch, 2);\n            rc: random(ch, 3);\n            rk: random(ch, 4);\n            dpx: (cc.x + .25 + .5 * ra) * cs;\n            dpy: (cc.y + .25 + .5 * rb) * cs;\n            dark: 1 - smoothstep(.14, .30, prelum);\n            dens: r_dsky * (.13 + 2.6 * smoothstep(.13, .72, prelum)) * (1 + .35 * dark);\n            mult: pick(k: .62, .72, .68, .55);\n            match(random(ch, 5) < dens * mult) {\n              cat: random(ch, 6);\n              dcol: match(cat < .36 + r_wb: #fff0e0,\n                          cat < .58 + r_wb: #ffd29c,\n                          cat < .74 + r_wb: #ffb486,\n                          cat < .88 + r_wb: #ffc6d0,\n                          #d2ecff);\n              rr: r_dsz * (pick(k: .45, .62, .85, 1.12) + rc * rc * pick(k: .40, .55, .82, 1.08)) / 640;\n              sdst: length(vec2(gx - dpx, gy - dpy));\n              dotv: clamp((rr - sdst) / .0008, 0, 1);\n              col: mix(col, dcol * (.86 + .14 * rk), dotv * (.52 + .34 * rk));\n            }\n          }\n\n          /* ---------- 8. film grain ---------- */\n          lum: dot(col, vec3(.2126, .7152, .0722));\n          g1: noise(vec2(gx, gy) * 620 + 2.1);\n          g2: noise(vec2(gx, gy) * 620 + 17.3);\n          g3: noise(vec2(gx, gy) * 620 + 41.7);\n          g4: noise(vec2(gx * .8 - gy * .6, gx * .6 + gy * .8) * 900 + 7.7);\n          g5: noise(vec2(gx, gy) * 300 + 29.4);\n          gw: (.32 + .22 * smoothstep(.08, .38, lum) + .16 * smoothstep(.38, .75, lum) - .68 * smoothstep(.80, .97, lum)) * r_gamp;\n          col: col + ((g1 - .5) + .35 * (g4 - .5) + .3 * (g5 - .5)) * (.46 * gw) + (vec3(g2, g2, g3) - .5) * (.16 * gw);\n\n          fill: col;\n        );\n      ", "        --spin(c, a): c * cos(a) + vec3(.577) * dot(c, vec3(.577)) * (1 - cos(a)) + vec3(c.z - c.y, c.x - c.z, c.y - c.x) * (.577 * sin(a));\n        --splat(dx, dy, sx, sy, w): exp(-pow((dx * cos(w) + dy * sin(w)) / sx, 2) - pow((dy * cos(w) - dx * sin(w)) / sy, 2));\n        @grid: 1 / 100% 100%;\n        @content: @paint(\n          /* ---------- 1. coordinates: W = 1, y down ---------- */\n          gx: pos.x;\n          gy: -pos.y;\n\n          /* ---------- variation ---------- */\n          r_roll: random();                    /* same seed + same first draw = same number in every doodle */\n          r_hs: (r_roll - .5) * 1.0;           /* hue turn of the prism light (rad) */\n          r_glb: .94 + random() * .12;         /* light brightness */\n          r_shift: (random() - .5) * .12;      /* the light drifts sideways */\n          r_rot: (random() - .5) * .90;        /* the whole light field rotates (rad) */\n          r_srot: (random() - .5) * .9;        /* the star's rays tilt (rad) */\n          r_sarm: .72 + random() * .56;        /* horizontal vs vertical ray balance */\n          r_diag: .35 + random() * .85;        /* how visible the diagonal rays are */\n          r_warm: (random() - .5) * .10;       /* warm <-> cool tilt */\n          r_sat: .90 + random() * .22;         /* saturation */\n          r_sax: .85 + random() * .30;         /* star ray length */\n          r_sbr: .85 + random() * .30;         /* star brightness */\n          r_dsky: .75 + random() * .50;        /* dust density */\n          r_dsz: .86 + random() * .28;         /* dust speck size */\n          r_wb: (random() - .5) * .10;         /* dust warm <-> cool bias */\n          r_gamp: .88 + random() * .24;        /* grain strength */\n          rc: cos(r_rot);\n          rs: sin(r_rot);\n          bx: (gx + r_shift) * rc - gy * rs;\n          by: (gx + r_shift) * rs + gy * rc;\n\n          /* ---------- 2. prism night ---------- */\n          col: vec3(.196, .188, .159) + vec3(-.015, -.014, -.024) * bx + vec3(.002, -.003, -.008) * by;\n          col+: vec3(.050, .123, .220) * $splat((bx - (.0455)), (by - (-.1087)), .3324, .6000, 89.0deg);\n          col+: vec3(.323, .366, .205) * $splat((bx - (-.1392)), (by - (.2796)), .0871, .3157, -76.5deg);\n          col+: vec3(.155, .176, .178) * $splat((bx - (.1310)), (by - (.9222)), .1396, .2886, -42.0deg);\n          col+: vec3(.402, .346, .328) * $splat((bx - (.5200)), (by - (.8633)), .2528, .3644, 77.6deg);\n          col+: vec3(.884, .788, .612) * $splat((bx - (.0343)), (by - (.0661)), .1047, .1488, -55.5deg);\n          col+: vec3(.477, .027, -.224) * $splat((bx - (.0587)), (by - (.5200)), .1174, .1347, 89.0deg);\n          col+: vec3(.569, -.089, -.612) * $splat((bx - (.2073)), (by - (.6489)), .1490, .2238, -81.2deg);\n          col+: vec3(.005, .274, .496) * $splat((bx - (.1408)), (by - (.4961)), .1669, .2579, -46.1deg);\n          col+: vec3(.353, .159, .037) * $splat((bx - (-.0387)), (by - (.4062)), .0985, .1506, 85.1deg);\n          col+: vec3(.091, .559, .961) * $splat((bx - (.4208)), (by - (.6429)), .3607, .1812, 1.6deg);\n          col+: vec3(.301, -.167, -.546) * $splat((bx - (.5200)), (by - (.7333)), .2917, .1823, -8.8deg);\n          col+: vec3(.968, .771, .616) * $splat((gx - .001), (gy + .353), .0173, .0178, -59.6deg);\n          col+: vec3(.387, .552, .594) * $splat((bx - (.2361)), (by - (.1625)), .1552, .0187, 5.4deg);\n          col+: vec3(.223, .153, .124) * $splat((bx - (-.0270)), (by - (-.0709)), .3026, .0152, -3.1deg);\n          col+: vec3(-.471, -.464, -.458) * $splat((bx - (.1009)), (by - (.0789)), .1042, .0379, 6.1deg);\n          col+: vec3(.176, .251, .359) * $splat((bx - (.0305)), (by - (-.0031)), .0897, .0185, 23.7deg);\n          col+: vec3(.480, .363, .099) * $splat((bx - (-.1088)), (by - (.0528)), .1828, .0290, 7.2deg);\n          col+: vec3(-.087, -.124, -.185) * $splat((bx - (-.2286)), (by - (-.0236)), .2229, .0258, 5.6deg);\n          col+: vec3(-.051, -.104, -.178) * $splat((bx - (.0079)), (by - (.0613)), .4765, .0781, -3.8deg);\n          col+: vec3(.345, .395, .352) * $splat((bx - (.1168)), (by - (.0266)), .0527, .0085, 2.4deg);\n          col+: vec3(-.347, -.383, -.409) * $splat((bx - (.0150)), (by - (-.0340)), .1408, .0377, -3.5deg);\n          col+: vec3(-.032, -.098, -.128) * $splat((bx - (.0796)), (by - (.1886)), .6000, .0916, 27.1deg);\n          col+: vec3(.249, -.080, -.316) * $splat((bx - (-.0662)), (by - (.4295)), .1509, .0379, 43.3deg);\n          col+: vec3(.581, .512, .300) * $splat((bx - (-.1053)), (by - (-.0348)), .0793, .0184, 12.8deg);\n          col+: vec3(.291, .037, -.122) * $splat((bx - (.1648)), (by - (.1778)), .1629, .0237, 2.6deg);\n          col+: vec3(.003, .217, .414) * $splat((bx - (-.0036)), (by - (-.0548)), .1039, .0286, -17.9deg);\n          col+: vec3(-.002, .249, .338) * $splat((bx - (.0506)), (by - (.4812)), .2711, .0534, 37.4deg);\n          col+: vec3(-.212, -.188, -.157) * $splat((bx - (-.1394)), (by - (-.0625)), .0702, .0349, -.2deg);\n          col+: vec3(-.363, -.105, .329) * $splat((bx - (.0388)), (by - (.0763)), .1162, .0381, 15.1deg);\n          col+: vec3(.117, .161, .162) * $splat((bx - (-.2845)), (by - (-.0082)), .2837, .1044, 23.4deg);\n          col+: vec3(.485, .144, -.155) * $splat((bx - (.0022)), (by - (-.0784)), .0920, .0140, -6.6deg);\n          col+: vec3(-.195, -.146, -.045) * $splat((bx - (-.1202)), (by - (.0959)), .2124, .0405, 27.8deg);\n          col+: vec3(.343, .096, .006) * $splat((bx - (-.1318)), (by - (.3485)), .1555, .0449, 18.1deg);\n          col+: vec3(-.156, -.157, -.105) * $splat((bx - (-.1391)), (by - (.4329)), .3730, .1000, 59.6deg);\n          col+: vec3(-.135, -.069, .038) * $splat((bx - (.0637)), (by - (-.0100)), .1436, .0203, 19.5deg);\n          col+: vec3(-.308, -.290, -.137) * $splat((bx - (.0976)), (by - (.0480)), .0734, .0226, -6.3deg);\n          col+: vec3(.329, .265, .255) * $splat((bx - (.0231)), (by - (.1060)), .2037, .0173, 14.1deg);\n          col+: vec3(-.401, -.225, -.121) * $splat((bx - (.0633)), (by - (-.0890)), .0564, .0085, 2.3deg);\n          col+: vec3(.264, .142, .106) * $splat((bx - (-.0458)), (by - (-.0170)), .1142, .0284, 29.2deg);\n          col: $spin(clamp(col * r_glb, 0, 1), r_hs);\n\n          /* ---------- 3. colour grade ---------- */\n          lum0: dot(col, vec3(.2126, .7152, .0722));\n          col: mix(vec3(lum0), col, r_sat);\n          col: col * vec3(1 + r_warm, 1, 1 - r_warm);\n\n          /* ---------- 4. the star ---------- */\n          stx: gx - .001;\n          sty: gy + .353;\n          ssc: cos(r_srot);\n          sss: sin(r_srot);\n          sr: length(vec2(stx, sty));\n          sxa: abs(stx * ssc - sty * sss) * r_sarm;\n          sya: abs(stx * sss + sty * ssc) / r_sarm;\n          score: exp(-pow(sr / .0065, 2));\n          sglow: exp(-pow(sr / .018, 2));\n          shalo: exp(-pow(sr / .035, 1.4));\n          shx: exp(-pow(sya / .0012, 1.3)) * exp(-pow(sxa / (.05 * r_sax), 1.5));\n          shy: exp(-pow(sxa / .0012, 1.3)) * exp(-pow(sya / (.05 * r_sax), 1.5));\n          sd1: (stx + sty) * .7071;\n          sd2: (stx - sty) * .7071;\n          sdia: exp(-pow(abs(sd1) / .0012, 1.3)) * exp(-pow(abs(sd2) / (.04 * r_sax), 1.5)) + exp(-pow(abs(sd2) / .0012, 1.3)) * exp(-pow(abs(sd1) / (.04 * r_sax), 1.5));\n          sray: clamp(shx + shy + .7 * r_diag * sdia, 0, 1.2);\n          col: mix(col, vec3(1, .72, .5), clamp(shalo * .55 * r_sbr, 0, 1));\n          col: mix(col, vec3(1, .86, .68), clamp(sray * .95 * r_sbr, 0, 1));\n          col: mix(col, vec3(1, .99, .97), clamp((score * 1.1 + sglow * .65) * r_sbr, 0, 1));\n\n          /* ---------- 5. dust ---------- */\n          prelum: dot(col, vec3(.2126, .7152, .0722));\n          k*4 {\n            cs: pick(k: .011, .020, .036, .066);\n            cc: floor(vec2(gx, gy) / cs);\n            ch: cc + pick(k: 17.3, 51.1, 83.7, 127.9);\n            ra: random(ch, 1);\n            rb: random(ch, 2);\n            rc: random(ch, 3);\n            rk: random(ch, 4);\n            dpx: (cc.x + .25 + .5 * ra) * cs;\n            dpy: (cc.y + .25 + .5 * rb) * cs;\n            dark: 1 - smoothstep(.14, .30, prelum);\n            dens: r_dsky * (.24 + 5.4 * smoothstep(.12, .58, prelum)) * (1 + .20 * dark);\n            mult: pick(k: .60, .70, .68, .55);\n            match(random(ch, 5) < dens * mult) {\n              cat: random(ch, 6);\n              dcol: match(cat < .30 + r_wb: #fff5ea,\n                          cat < .50 + r_wb: #ffd27a,\n                          cat < .64 + r_wb: #ff9a55,\n                          cat < .78 + r_wb: #7fd8ff,\n                          cat < .88 + r_wb: #ffb6c4,\n                          cat < .95 + r_wb: #b8f0a0,\n                          #9fb4ff);\n              rr: r_dsz * (pick(k: .45, .62, .85, 1.12) + rc * rc * pick(k: .40, .55, .82, 1.08)) / 900;\n              sdst: length(vec2(gx - dpx, gy - dpy));\n              dotv: clamp((rr - sdst) / .0008, 0, 1);\n              col: mix(col, dcol * (.84 + .16 * rk), dotv * (.70 + .30 * rk));\n            }\n          }\n\n          /* ---------- 6. film grain ---------- */\n          lum: dot(col, vec3(.2126, .7152, .0722));\n          g1: noise(vec2(gx, gy) * 620 + 2.1);\n          g2: noise(vec2(gx, gy) * 620 + 17.3);\n          g3: noise(vec2(gx, gy) * 620 + 41.7);\n          g4: noise(vec2(gx * .8 - gy * .6, gx * .6 + gy * .8) * 900 + 7.7);\n          g5: noise(vec2(gx, gy) * 300 + 29.4);\n          gw: (.28 + .12 * smoothstep(.06, .35, lum) + .57 * smoothstep(.35, .72, lum) - .72 * smoothstep(.82, .97, lum)) * r_gamp;\n          col: col + ((g1 - .5) + .32 * (g4 - .5) + .26 * (g5 - .5)) * (.36 * gw) + (vec3(g2, g2, g3) - .5) * (.14 * gw);\n\n          fill: col;\n        );\n      "];
+
+      function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100000; }
+      var baseSeed = hashStr(CONFIG.name), curPic = null, prePic = null, wantSwap = false, swapTimer = 0, flash = 0, liveTick = 0;
+      var KINDS = ['nebula', 'bz', 'ringed', 'ocean', 'blackhole', 'aurora', 'mountains', 'galaxy'];
+      var WORLDS = [0, 1, 2, 3].map(function (i) { return { t: 'd', i: i }; }).concat(KINDS.map(function (k) { return { t: 'g', k: k }; }));
+      var queue = [], lastW = null;
+      function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+      function pickWorld() {
+        if (!queue.length) {
+          queue = shuffle(WORLDS.slice());
+          if (lastW && queue[queue.length - 1] === lastW) { var t = queue[0]; queue[0] = queue[queue.length - 1]; queue[queue.length - 1] = t; }
+        }
+        lastW = queue.pop(); return lastW;
+      }
+      function picSize() {
+        var q = Math.min(DPR, 1.5), w = Math.round(layerW * q), h = Math.round(layerH * q);
+        while (w * h > 1100000) { w = Math.round(w * .9); h = Math.round(h * .9); }
+        return [w, h];
+      }
+      function mkPic(world, seed) {
+        var wrap = document.createElement('div'); wrap.className = 'pic'; wrap.world = world; wrap.seed = seed; wrap.ready = false;
+        var done = function () { if (wrap.ready) return; wrap.ready = true; if (wrap.onready) wrap.onready(); };
+        if (world.t === 'd') {
+          var d = document.createElement('css-doodle'); d.setAttribute('seed', seed); d.textContent = DOODLES[world.i];
+          wrap.appendChild(d); layer.appendChild(wrap);
+          var fin = function () { requestAnimationFrame(function () { requestAnimationFrame(done); }); };
+          d.addEventListener('render', fin); setTimeout(fin, 6000);
+        } else {
+          var sz = picSize(), cv = document.createElement('canvas'); cv.width = sz[0]; cv.height = sz[1];
+          cv.style.cssText = 'width:100%;height:100%;display:block';
+          wrap.cv = cv; wrap.appendChild(cv); layer.appendChild(wrap);
+          requestAnimationFrame(function () {
+            if (world.k === 'bz') { bzInit(seed); glSetup(); bzUpload(); wrap.live = 'bz'; } else if (world.k === 'galaxy') { glSetup(); wrap.live = 'galaxy'; }
+            var ok = glRender(world.k, seed, 0, cv);
+            if (!ok) { wrap.failed = true; }
+            done();
+          });
+        }
+        return wrap;
+      }
+      function makePre() {
+        if (prePic) return;
+        var w = pickWorld();
+        prePic = mkPic(w, (Date.now() % 90000) + Math.floor(Math.random() * 900));
+        prePic.onready = function () { if (wantSwap) doSwap(); };
+      }
+      function doSwap() {
+        wantSwap = false; var old = curPic; curPic = prePic; prePic = null;
+        curPic.classList.add('on');
+        if (old) setTimeout(function () { old.remove(); }, 1500);
+        clearTimeout(swapTimer); swapTimer = setTimeout(makePre, 2200);
+      }
+      function nextPic() {
+        if (prePic && prePic.ready && !prePic.failed) doSwap();
+        else if (prePic && prePic.failed) { prePic.remove(); prePic = null; wantSwap = true; makePre(); }
+        else { wantSwap = true; makePre(); }
+      }
+      var first = { t: 'd', i: 0 }; WORLDS = WORLDS.filter(function (w) { return !(w.t === 'd' && w.i === 0); }); lastW = first;
+      curPic = mkPic(first, baseSeed); curPic.onready = function () { curPic.classList.add('on'); };
+
+      /* ───────── наклон / параллакс ───────── */
+      var tx = 0, ty = 0, devX = 0, devY = 0, hasDev = false, ptrX = 0, ptrY = 0, tiltAsked = false;
+      function listenTilt() {
+        addEventListener('deviceorientation', function (e) {
+          if (e.gamma == null) return;
+          hasDev = true; devX = clamp(e.gamma / 26, -1, 1); devY = clamp(((e.beta == null ? 40 : e.beta) - 40) / 26, -1, 1);
+        });
+      }
+      function askTilt() {
+        if (tiltAsked) return; tiltAsked = true;
+        try {
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            DeviceOrientationEvent.requestPermission().then(function (r) { if (r === 'granted') listenTilt(); }).catch(function () { });
+          } else listenTilt();
+        } catch (e) { }
+      }
+      addEventListener('pointermove', function (e) { ptrX = clamp((e.clientX / W - .5) * 2, -1, 1); ptrY = clamp(-(e.clientY / H - .5) * 2, -1, 1); });
+
+      /* ───────── звук ───────── */
+      var ac = null, master = null, noiseG = null, muted = false;
+      var NOTES = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98];
+      function unlockAudio() {
+        try {
+          if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+          var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+          ac = new AC();
+          master = ac.createGain(); master.gain.value = muted ? 0 : .55; master.connect(ac.destination);
+          var dl = ac.createDelay(1); dl.delayTime.value = .29;
+          var fb = ac.createGain(); fb.gain.value = .42;
+          var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+          var wet = ac.createGain(); wet.gain.value = .5;
+          master.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(ac.destination);
+          var len = ac.sampleRate, nb = ac.createBuffer(1, len, ac.sampleRate), d = nb.getChannelData(0);
+          for (var i = 0; i < len; i++)d[i] = Math.random() * 2 - 1;
+          var ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true;
+          var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3800; bp.Q.value = .7;
+          noiseG = ac.createGain(); noiseG.gain.value = 0;
+          ns.connect(bp); bp.connect(noiseG); noiseG.connect(master); ns.start();
+        } catch (e) { ac = null; }
+      }
+      function chime(f, delay, vel, dur) {
+        if (!ac || muted) return;
+        var t = ac.currentTime + (delay || 0); dur = dur || 2.4; vel = vel == null ? .5 : vel;
+        var o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), g2 = ac.createGain();
+        o.type = 'sine'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.756;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * .32, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(vel * .07, t + .004); g2.gain.exponentialRampToValueAtTime(.0001, t + dur * .35);
+        o.connect(g); o2.connect(g2); g.connect(master); g2.connect(master);
+        o.start(t); o2.start(t); o.stop(t + dur + .1); o2.stop(t + dur + .1);
+      }
+      function pad(f, vel) {
+        if (!ac || muted) return;
+        var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + .9); g.gain.exponentialRampToValueAtTime(.0001, t + 5);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + 5.2);
+      }
+      function tapSound() {
+        var i = Math.floor(Math.random() * 5);
+        chime(NOTES[i], 0, .55); chime(NOTES[i + 1], .07, .4); chime(NOTES[i + 2 > 7 ? 7 : i + 2], .15, .33, 2.8);
+      }
+      function revealSound() {
+        pad(146.83, .09); pad(220, .06);
+        [0, 1, 2, 3, 4, 5, 6, 7].forEach(function (k) { chime(NOTES[k], k * .1, .5, 3.2); });
+      }
+      function scratchSound(speed) {
+        if (!ac || !noiseG) return;
+        noiseG.gain.setTargetAtTime(muted ? 0 : Math.min(.1, speed * .0022), ac.currentTime, .025);
+      }
+      $('snd').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      $('snd').addEventListener('pointerup', function (e) { e.stopPropagation(); });
+      $('snd').addEventListener('click', function (e) {
+        e.stopPropagation(); unlockAudio(); muted = !muted;
+        $('snd').innerHTML = muted ? ICON_OFF : ICON_ON;
+        if (master) master.gain.setTargetAtTime(muted ? 0 : .55, ac.currentTime, .05);
+      });
+
+      /* ───────── фразы ───────── */
+      var big = $('big'), sub = $('sub'), msgin = $('msgin');
+      function rich(el, str) {
+        el.textContent = ''; var parts = (str || '').split('{heart}');
+        parts.forEach(function (p, i) {
+          el.appendChild(document.createTextNode(p));
+          if (i < parts.length - 1) { var sp = document.createElement('span'); sp.innerHTML = ICON_HEART; el.appendChild(sp); }
+        });
+      }
+      function setText(o) { big.style.fontSize = o.big.length > 70 ? 'clamp(21px,5.3vw,32px)' : ''; rich(big, o.big); rich(sub, o.sub || ''); sub.style.display = o.sub ? '' : 'none'; }
+      setText(CONFIG.opening);
+      var taleI = 0, tapN = 0, nextTale = 3, txTimer = 0, txShown = true;
+      function hideText() { clearTimeout(txTimer); if (!txShown) return; txShown = false; msgin.classList.add('out'); }
+      function showTale(str) {
+        clearTimeout(txTimer);
+        var go = function () { setText({ big: str, sub: '' }); txShown = true; msgin.classList.remove('out'); txTimer = setTimeout(hideText, 11000); };
+        if (txShown) { msgin.classList.add('out'); setTimeout(go, 420); } else go();
+      }
+      function taleTap() {
+        tapN++;
+        if (tapN >= nextTale) { showTale(CONFIG.tale[taleI]); taleI = (taleI + 1) % CONFIG.tale.length; nextTale = tapN + 3 + Math.floor(Math.random() * 3); }
+        else hideText();
+      }
+
+      /* ───────── сердца ───────── */
+      var heart = new Path2D();
+      (function () { var N = 72; for (var i = 0; i <= N; i++) { var t = i / N * Math.PI * 2, x = 16 * Math.pow(Math.sin(t), 3), y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); var X = x / 17, Y = -y / 17; if (i) heart.lineTo(X, Y); else heart.moveTo(X, Y); } heart.closePath(); })();
+      var PALS = [['#ffe3ec', '#ff4f8b'], ['#fff0c9', '#ff8a5c'], ['#efdcff', '#a45bf0'], ['#d6f7ff', '#3ea8f2'], ['#ffe9b0', '#f472b6'], ['#ffd9d0', '#ea526f']];
+      var palIdx = 0, bloomT0 = 0, bloomFrom = 0, revealed = false, parts = [];
+      function ease(x) { var c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); } // easeOutBack
+      function spawn(x, y, n, kind) {
+        for (var i = 0; i < n; i++) {
+          var a = -Math.PI / 2 + (Math.random() - .5) * 1.7, sp = kind === 'heart' ? 60 + Math.random() * 110 : 20 + Math.random() * 50;
+          parts.push({
+            x: x + (Math.random() - .5) * 14, y: y + (Math.random() - .5) * 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+            life: 0, max: kind === 'heart' ? 1.4 + Math.random() * 1.1 : .5 + Math.random() * .5, size: kind === 'heart' ? 7 + Math.random() * 10 : 1 + Math.random() * 1.8,
+            kind: kind, c: PALS[(palIdx + Math.floor(Math.random() * 3)) % PALS.length], sway: Math.random() * 6
+          });
+        }
+        if (parts.length > 160) parts.splice(0, parts.length - 160);
+      }
+      function drawParts(dt) {
+        hctx.save(); hctx.globalCompositeOperation = 'lighter';
+        for (var i = parts.length - 1; i >= 0; i--) {
+          var p = parts[i]; p.life += dt;
+          if (p.life >= p.max) { parts.splice(i, 1); continue; }
+          p.x += (p.vx + Math.sin(p.life * 5 + p.sway) * 14) * dt; p.y += p.vy * dt; p.vy *= .985; p.vx *= .985;
+          var a = 1 - p.life / p.max;
+          if (p.kind === 'heart') {
+            hctx.save(); hctx.translate(p.x, p.y); hctx.scale(p.size, p.size); hctx.translate(0, -.15);
+            hctx.globalAlpha = a * .75; hctx.fillStyle = p.c[1]; hctx.fill(heart); hctx.restore();
+          } else {
+            hctx.globalAlpha = a; hctx.fillStyle = '#fff'; hctx.beginPath(); hctx.arc(p.x, p.y, p.size, 0, 6.283); hctx.fill();
+          }
+        }
+        hctx.restore();
+      }
+
+      /* ───────── иней ───────── */
+      var scratching = false, lastPt = null, moves = 0, lastCheck = 0;
+      function initFrost() {
+        var fs = Math.min(DPR, 2);
+        frostCv.width = Math.round(W * fs); frostCv.height = Math.round(H * fs);
+        fctx.setTransform(fs, 0, 0, fs, 0, 0);
+        var g = fctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, 'rgba(190,216,248,.97)'); g.addColorStop(.5, 'rgba(224,238,255,.95)'); g.addColorStop(1, 'rgba(176,204,242,.97)');
+        fctx.fillStyle = g; fctx.fillRect(0, 0, W, H);
+        var rg = fctx.createRadialGradient(W / 2, H * .4, Math.min(W, H) * .12, W / 2, H * .5, Math.max(W, H) * .75);
+        rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(1, 'rgba(150,185,235,.55)');
+        fctx.fillStyle = rg; fctx.fillRect(0, 0, W, H);
+        // зернистый иней
+        var nc = document.createElement('canvas'); nc.width = nc.height = 256; var nx = nc.getContext('2d');
+        var id = nx.createImageData(256, 256);
+        for (var i = 0; i < id.data.length; i += 4) { var v = Math.random(); id.data[i] = 255; id.data[i + 1] = 255; id.data[i + 2] = 255; id.data[i + 3] = v > .78 ? (v - .78) * 700 : 0; }
+        nx.putImageData(id, 0, 0);
+        fctx.globalAlpha = .55; fctx.fillStyle = fctx.createPattern(nc, 'repeat'); fctx.fillRect(0, 0, W, H);
+        // ледяные узоры от краёв
+        fctx.globalAlpha = 1; fctx.lineCap = 'round';
+        function branch(x, y, a, len, d) {
+          if (d <= 0 || len < 4) return;
+          var x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+          fctx.strokeStyle = 'rgba(255,255,255,' + (.18 + .1 * d) + ')'; fctx.lineWidth = .6 + d * .5;
+          fctx.beginPath(); fctx.moveTo(x, y); fctx.lineTo(x2, y2); fctx.stroke();
+          branch(x2, y2, a + .5, len * .62, d - 1); branch(x2, y2, a - .5, len * .62, d - 1); branch(x2, y2, a + (Math.random() - .5) * .3, len * .78, d - 1);
+        }
+        for (var k = 0; k < 34; k++) {
+          var side = Math.floor(Math.random() * 4), x, y, a;
+          if (side === 0) { x = Math.random() * W; y = 0; a = Math.PI / 2; }
+          else if (side === 1) { x = Math.random() * W; y = H; a = -Math.PI / 2; }
+          else if (side === 2) { x = 0; y = Math.random() * H; a = 0; }
+          else { x = W; y = Math.random() * H; a = Math.PI; }
+          branch(x, y, a + (Math.random() - .5) * .8, 18 + Math.random() * 34, 5);
+        }
+        frostReady = true;
+      }
+      var pcv = document.createElement('canvas'); pcv.width = 40; pcv.height = 80; var pctx = pcv.getContext('2d');
+      function frostProgress() {
+        pctx.clearRect(0, 0, 40, 80); pctx.drawImage(frostCv, 0, 0, 40, 80);
+        var d = pctx.getImageData(0, 0, 40, 80).data, c = 0;
+        for (var i = 3; i < d.length; i += 4)if (d[i] < 70) c++;
+        return c / 3200;
+      }
+      function scratchTo(a, b) {
+        fctx.save();
+        fctx.globalCompositeOperation = 'destination-out';
+        fctx.lineCap = 'round'; fctx.lineJoin = 'round';
+        fctx.shadowColor = '#000'; fctx.shadowBlur = 16;
+        fctx.strokeStyle = '#000'; fctx.lineWidth = 44;
+        fctx.beginPath(); fctx.moveTo(a.x, a.y); fctx.lineTo(b.x + .01, b.y + .01); fctx.stroke();
+        fctx.restore();
+      }
+      frostCv.addEventListener('pointerdown', function (e) {
+        if (!frostReady || revealed) return;
+        unlockAudio(); scratching = true; lastPt = { x: e.clientX, y: e.clientY };
+        scratchTo(lastPt, lastPt);
+        try { frostCv.setPointerCapture(e.pointerId); } catch (_) { }
+      });
+      frostCv.addEventListener('pointermove', function (e) {
+        if (!scratching || revealed) return;
+        var p = { x: e.clientX, y: e.clientY }, dx = p.x - lastPt.x, dy = p.y - lastPt.y, sp = Math.sqrt(dx * dx + dy * dy);
+        scratchTo(lastPt, p); scratchSound(sp);
+        if (Math.random() < .6) spawn(p.x, p.y, 1, 'spark');
+        lastPt = p; moves++;
+        var now = performance.now();
+        if (now - lastCheck > 130) {
+          lastCheck = now;
+          var pr = frostProgress();
+          $('hint').style.opacity = clamp(1 - pr * 3.2, 0, 1);
+          if (pr > .36) reveal();
+        }
+      });
+      function endScratch(e) {
+        scratching = false; scratchSound(0);
+        if (!revealed) { unlockAudio(); askTilt(); }
+      }
+      frostCv.addEventListener('pointerup', endScratch);
+      frostCv.addEventListener('pointercancel', endScratch);
+
+      function reveal() {
+        if (revealed) return; revealed = true;
+        frostCv.style.pointerEvents = 'none'; frostCv.style.opacity = '0';
+        $('hint').style.opacity = '0';
+        setTimeout(function () { frostCv.style.display = 'none'; }, 1300);
+        bloomT0 = performance.now() / 1000; bloomFrom = 0; flash = .9;
+        revealSound();
+        clearTimeout(swapTimer); swapTimer = setTimeout(makePre, 1600);
+        setTimeout(function () { $('tap').classList.add('on'); }, 4200);
+      }
+
+      /* ───────── тап = новое небо ───────── */
+      var lastTap = 0, downPt = null, downT = 0;
+      addEventListener('pointerdown', function (e) { downPt = { x: e.clientX, y: e.clientY }; downT = performance.now(); });
+      addEventListener('pointerup', function (e) {
+        if (!revealed || !downPt) return;
+        var dx = e.clientX - downPt.x, dy = e.clientY - downPt.y, now = performance.now();
+        unlockAudio(); askTilt();
+        if (dx * dx + dy * dy > 200 || now - downT > 600) return;
+        if (now - lastTap < 750) return;
+        lastTap = now; onTap(e.clientX, e.clientY);
+      });
+      function onTap(x, y) {
+        var time = performance.now() / 1000;
+        nextPic();
+        flash = .75;
+        palIdx = (palIdx + 1 + Math.floor(Math.random() * 2)) % PALS.length;
+        bloomT0 = time; bloomFrom = .5;
+        taleTap(); tapSound();
+        $('tap').classList.remove('on'); $('tap').style.opacity = '0';
+      }
+
+      /* ───────── главный цикл ───────── */
+      var flakes = []; for (var fi = 0; fi < 64; fi++)flakes.push({ x: Math.random(), y: Math.random(), z: Math.random() });
+      var sprite = document.createElement('canvas'); sprite.width = sprite.height = 32;
+      (function () { var c = sprite.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.4, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); })();
+      function drawSnow(time, dt) {
+        if (RM) return;
+        hctx.save();
+        for (var i = 0; i < flakes.length; i++) {
+          var f = flakes[i]; f.y += dt * (.018 + .05 * f.z);
+          if (f.y > 1.04) { f.y = -.04; f.x = Math.random(); }
+          var x = f.x * W + Math.sin(time * .6 + f.z * 9 + i) * 12 - tx * 26 * f.z, r = 1.6 + f.z * f.z * 6.5;
+          hctx.globalAlpha = .22 + .5 * f.z;
+          hctx.drawImage(sprite, x - r, f.y * H - r, 2 * r, 2 * r);
+        }
+        hctx.restore();
+      }
+      var last = 0;
+      function frame(ms) {
+        var time = ms / 1000, dt = Math.min(.1, time - last); last = time;
+        var tgx, tgy;
+        if (hasDev) { tgx = devX; tgy = devY; } else { tgx = ptrX * .8; tgy = ptrY * .8; }
+        if (!RM) { tgx += Math.sin(time * .45) * .22; tgy += Math.cos(time * .37) * .14; }
+        tx += (tgx - tx) * .07; ty += (tgy - ty) * .07;
+        ptx = -tx * 16; pty = ty * 14;
+        layer.style.transform = 'translate(' + ptx.toFixed(1) + 'px,' + pty.toFixed(1) + 'px) scale(' + S.toFixed(4) + ')';
+        if (curPic && curPic.live && curPic.cv) { liveTick++; if (liveTick % 2 === 0) { if (curPic.live === 'bz') { bzStep(6); bzUpload(); } glRender(curPic.world.k, curPic.seed, time, curPic.cv); } }
+        flash *= Math.pow(.04, dt);
+        hctx.clearRect(0, 0, W, H);
+        drawSnow(time, dt);
+        drawParts(dt);
+        requestAnimationFrame(frame);
+      }
+
+      initFrost();
+      $('hname').textContent = CONFIG.name;
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+
+</html>
