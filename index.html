@@ -28,18 +28,20 @@
 <body>
 <main>
   <p>Открываю звонок…</p>
-  <a class="btn" id="go" href="https://meet.jit.si/English_kecko" target="_blank" rel="noopener">Войти в звонок</a>
+  <!-- ЕДИНСТВЕННОЕ место, где надо менять адрес звонка -->
+  <a class="btn" id="go" href="https://earth-pairs-msg-examples.z1.trycloudflare.com/r/b2py-9stj-hf52" target="_blank" rel="noopener">Войти в звонок</a>
 </main>
 <script>
   (function () {
-    var URL = 'https://meet.jit.si/English_kecko';
+    var link = document.getElementById('go');
+    var URL = link.href; // адрес берётся из кнопки выше
     var tg = window.Telegram && window.Telegram.WebApp;
     var inTelegram = tg && tg.initData;
 
     if (inTelegram) {
       try { tg.ready(); tg.expand(); } catch (e) {}
       // Внутри Telegram открываем во внешнем браузере: там работают камера и микрофон
-      document.getElementById('go').addEventListener('click', function (e) {
+      link.addEventListener('click', function (e) {
         e.preventDefault();
         try { tg.openLink(URL); } catch (err) { location.href = URL; }
       });
